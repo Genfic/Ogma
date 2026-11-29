@@ -24,7 +24,10 @@
 		</li>
 
 		<li class="nav-item">
-			<o-notifications-button></o-notifications-button>
+			<a class="nav-link light notifications-btn" id="notifications-button" for-route="Notifications.Get()" title="Notifications">
+				<icon name="lucide:bell"></icon>
+				<span id="notifications-count">0</span>
+			</a>
 		</li>
 
 		@if (SignInManager.IsSignedIn(User) && User.IsStaff())

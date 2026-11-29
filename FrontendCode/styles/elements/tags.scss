@@ -1,13 +1,11 @@
 .tags {
 	display: flex;
+	align-items: stretch;
 	gap: 2px;
 
 	label.more-tags {
 		order: 999;
-		display: flex;
-		place-items: center;
 		cursor: pointer;
-		aspect-ratio: 1;
 
 		input[type="checkbox"] {
 			position: absolute;
@@ -17,20 +15,22 @@
 			clip-path: rect(0, 0, 0, 0);
 		}
 
-		.icon {
+		.more-btn {
+			display: contents;
+
 			&.close {
 				display: none;
 			}
 
 			&.open {
-				display: block;
+				display: flex;
 			}
 		}
 
 		&:has(:checked) {
-			.icon {
+			.more-btn {
 				&.close {
-					display: block;
+					display: flex;
 				}
 
 				&.open {
