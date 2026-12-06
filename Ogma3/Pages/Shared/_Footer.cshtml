@@ -12,6 +12,7 @@
 
 @{
 	var duration = Context.GetRequestDuration() ?? TimeSpan.Zero;
+	var git = GitState.Value;
 }
 
 <footer class="footer">
@@ -94,7 +95,7 @@
 
 	<div class="bottom">
 		<span class="copy-text">&copy;2019-@DateTimeOffset.UtcNow.Year <a asp-area="" asp-page="/Index">Genfic</a></span>
-		<span class="build-text" aria-hidden="true">@(GitState.Value.CommitHash)@(GitState.Value.Dirty ? "-d" : "") (@GitState.Value.Branch)</span>
+		<span class="build-text" aria-hidden="true">@(git.CommitHash)@(git.Dirty ? "-d" : "") (@git.Branch)</span>
 		<span class="build-text" aria-hidden="true">@(Configuration["BUILD_TIME"])</span>
 	</div>
 </footer>

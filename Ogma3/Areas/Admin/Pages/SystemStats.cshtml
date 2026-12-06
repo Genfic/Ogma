@@ -1,10 +1,12 @@
 @page
-@model Ogma3.Areas.Admin.Pages.SystemStats
+@model SystemStats
 
 @{
 	ViewData["Title"] = "System resources";
 	ViewData["ActivePage"] = NavPages.SystemStats;
 }
+
+<span>Connected via @(HttpContext.Request.Protocol)</span>
 
 <system-stats></system-stats>
 

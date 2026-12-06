@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Immediate.Injections.Shared;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Ogma3.Data;
 using StackExchange.Redis;
 
@@ -267,6 +268,7 @@ public sealed partial class SystemResourceMonitor(AppDbContext context, IConnect
 	{
 		try
 		{
+			// BUG: this used to work, now it doesn't...?
 			var info = await garnet.GetDatabase().ExecuteAsync("INFO", "memory").WaitAsync(cancellationToken);
 			return ParseGarnetPhysicalMemory(info.ToString());
 		}
@@ -275,6 +277,11 @@ public sealed partial class SystemResourceMonitor(AppDbContext context, IConnect
 			return null;
 		}
 		catch (TimeoutException)
+		{
+			return null;
+		}
+		// See the 🐞 comment above
+		catch (RedisCommandException)
 		{
 			return null;
 		}
@@ -288,7 +295,7 @@ public sealed partial class SystemResourceMonitor(AppDbContext context, IConnect
 				.SqlQueryRaw<long>(PostgresSizeQuery)
 				.SingleAsync(cancellationToken);
 		}
-		catch (Npgsql.NpgsqlException)
+		catch (NpgsqlException)
 		{
 			return null;
 		}
