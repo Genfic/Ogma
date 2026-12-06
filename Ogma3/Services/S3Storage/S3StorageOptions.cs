@@ -11,5 +11,4 @@ public sealed partial class S3StorageOptions : IValidationTarget<S3StorageOption
 	public required string KeyId { get; init; }
 	public required string ApplicationKey { get; init; }
 	public required string BucketName { get; init; }
-	public required string BucketId { get; init; }
 }

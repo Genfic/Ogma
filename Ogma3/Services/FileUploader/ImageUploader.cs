@@ -57,6 +57,10 @@ public sealed class ImageUploader(IAmazonS3 s3Client, IOptions<S3StorageOptions>
 					Key = key,
 					InputStream = uploadStream,
 					ContentType = "image/webp",
+					// The two settings below are necessary for Cloudflare R2 compat
+					// See: https://developers.cloudflare.com/r2/examples/aws/aws-sdk-net/?utm_source=chatgpt.com#upload-and-retrieve-objects
+					DisablePayloadSigning = true,
+					DisableDefaultChecksumValidation = true,
 				};
 				var res = await s3Client.PutObjectAsync(request);
 
@@ -64,7 +68,7 @@ public sealed class ImageUploader(IAmazonS3 s3Client, IOptions<S3StorageOptions>
 			}
 			catch (AmazonS3Exception e)
 			{
-				logger.LogError("⚠ Backblaze Error: {Message}\n\tTries left: {Count}", e.Message, counter--);
+				logger.LogError("⚠ Image upload Error: {Message}\n\tTries left: {Count}", e.Message, counter--);
 			}
 		}
 
