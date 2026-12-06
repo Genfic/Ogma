@@ -57,9 +57,21 @@ builder.Host.UseSerilog();
 // builder.WebHost.UseUrls("https://+:5001");
 builder.WebHost.ConfigureKestrel(options =>
 {
-	options.Limits.Http2.KeepAlivePingDelay = TimeSpan.FromSeconds(10);
-	options.Limits.Http2.KeepAlivePingTimeout = TimeSpan.FromSeconds(1);
-	options.ConfigureEndpointDefaults(lo => { lo.Protocols = HttpProtocols.Http1AndHttp2AndHttp3; });
+	options.Limits.Http2.KeepAlivePingDelay = TimeSpan.FromSeconds(30);
+	options.Limits.Http2.KeepAlivePingTimeout = TimeSpan.FromSeconds(10);
+
+	if (builder.Environment.IsDevelopment())
+	{
+		options.ConfigureEndpointDefaults(cfg => {
+			cfg.Protocols = HttpProtocols.Http1AndHttp2AndHttp3;
+		});
+	}
+	else
+	{
+		options.ListenAnyIP(8080, cfg => {
+			cfg.Protocols = HttpProtocols.Http2;
+		});
+	}
 });
 
 builder.AddRedisClient("garnet");
