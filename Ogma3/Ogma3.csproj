@@ -69,10 +69,6 @@
 	<ItemGroup>
 		<EmbeddedResource Include="$(ProjectDir)/Queries/**/*.sql"/>
 	</ItemGroup>
-
-	<ItemGroup Condition="'$(Configuration)' == 'Debug'">
-		<PackageReference Include="Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation" />
-	</ItemGroup>
 	<ItemGroup>
 		<PackageReference Include="Aspire.StackExchange.Redis"/>
 		<PackageReference Include="Aspire.StackExchange.Redis.DistributedCaching"/>
