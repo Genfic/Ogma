@@ -76,12 +76,24 @@ builder.WebHost.ConfigureKestrel(options =>
 
 builder.AddRedisClient("garnet");
 
-await builder.ConfigureServices();
+try
+{
+	await builder.ConfigureServices();
+	builder.AddServiceDefaults();
 
-builder.AddServiceDefaults();
+	var app = builder.Build();
+	app.Configure();
 
-var app = builder.Build();
+	await app.RunAsync();
 
-app.Configure();
-
-await app.RunAsync();
+	return 0;
+}
+catch (Exception ex)
+{
+	Log.Fatal(ex, "Application terminated unexpectedly");
+	return 1;
+}
+finally
+{
+	Log.CloseAndFlush();
+}

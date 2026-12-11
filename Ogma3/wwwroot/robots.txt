@@ -12,3 +12,11 @@ Disallow: /
 # Block Common Crawl
 User-agent: CCBot
 Disallow: /
+
+# Block API indexing
+User-agent: *
+Disallow: /api/
+
+# Block admin panel indexing
+User-agent: *
+Disallow: /admin/

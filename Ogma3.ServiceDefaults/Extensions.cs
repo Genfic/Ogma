@@ -41,6 +41,7 @@ public static class Extensions
 
 			return builder;
 		}
+
 		public TBuilder ConfigureOpenTelemetry()
 		{
 			builder.Logging.AddOpenTelemetry(logging => {

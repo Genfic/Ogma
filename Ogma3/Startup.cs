@@ -41,6 +41,8 @@ using Ogma3.Services.OAuthProviders.Patreon;
 using Ogma3.Services.OAuthProviders.Tumblr;
 using Ogma3.Services.S3Storage;
 using Scalar.AspNetCore;
+using Sentry.Serilog;
+using Serilog;
 using Sqids;
 using StackExchange.Redis;
 using ZiggyCreatures.Caching.Fusion;
@@ -52,10 +54,17 @@ namespace Ogma3;
 
 public static class Startup
 {
-	public static async Task<TBuilder> ConfigureServices<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
+	public static async Task<WebApplicationBuilder> ConfigureServices(this WebApplicationBuilder builder)
 	{
 		var services = builder.Services;
 		var configuration = builder.Configuration;
+
+		// Sentry logging
+		services.AddSerilog(c => c.WriteTo.Sentry());
+		builder.UseSentry(o => {
+			o.Dsn = configuration.Require<string>("Sentry:Dsn");
+			o.UseSerilog();
+		});
 
 		// Compression
 		services.AddResponseCompression(options => {
@@ -224,10 +233,9 @@ public static class Startup
 			.AddJsonOptions(options => ConfigJson(options.JsonSerializerOptions));
 
 		// Razor
-		var pages = services
-			.AddRazorPages(options => {
-				options.Conventions.AuthorizeAreaFolder("Admin", "/", AuthorizationPolicies.RequireAdminRole);
-			});
+		services.AddRazorPages(options => {
+			options.Conventions.AuthorizeAreaFolder("Admin", "/", AuthorizationPolicies.RequireAdminRole);
+		});
 
 		// X-CSRF
 		services.AddAntiforgery();
@@ -317,7 +325,6 @@ public static class Startup
 		// HSTS — has the correct scheme from the proxy-header middlewares above
 		if (!env.IsDevelopment())
 		{
-			// NOTE: The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
 			app.UseHsts();
 		}
 

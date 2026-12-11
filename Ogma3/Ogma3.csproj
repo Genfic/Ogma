@@ -121,6 +121,8 @@
 		<PackageReference Include="Riok.Mapperly"/>
 		<PackageReference Include="SafeRouting"/>
 		<PackageReference Include="Scalar.AspNetCore"/>
+		<PackageReference Include="Sentry.AspNetCore" />
+		<PackageReference Include="Sentry.Serilog" />
 		<PackageReference Include="Serilog"/>
 		<PackageReference Include="Serilog.AspNetCore"/>
 		<PackageReference Include="Serilog.Sinks.Console"/>
