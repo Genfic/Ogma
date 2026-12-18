@@ -65,6 +65,7 @@ export const Dialog: ParentComponent<Props> = (props: ParentProps<Props>) => {
 	};
 
 	return (
+		// oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
 		<dialog
 			id={id}
 			ref={(e) => (maybeDialogRef = e)}
