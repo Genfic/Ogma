@@ -1,6 +1,6 @@
 import { templateReplace } from "@h/string-helpers";
-import type { JSX } from "solid-js";
-import { type Component, mergeProps, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { type Component, merge, Show } from "solid-js";
 
 interface InputCounterProps {
 	label: string;
@@ -13,7 +13,7 @@ interface InputCounterProps {
 }
 
 export const InputCounter: Component<InputCounterProps> = (props) => {
-	const merged = mergeProps(
+	const merged = merge(
 		{
 			min: 0,
 			value: "",
@@ -61,10 +61,10 @@ export const InputCounter: Component<InputCounterProps> = (props) => {
 				type="text"
 				class="o-form-control active-border"
 				value={text}
-				oninput={handleInput}
+				onInput={handleInput}
 			/>
 
-			<div class="counter" classList={{ invalid: !isValid }}>
+			<div class={["counter", { invalid: !isValid }]}>
 				<div class="o-progress-bar" style={{ width: `${Math.min(100, (100 * charCount) / merged.max)}%` }} />
 				<span>
 					{charCount.toLocaleString()}/{merged.max.toLocaleString()}

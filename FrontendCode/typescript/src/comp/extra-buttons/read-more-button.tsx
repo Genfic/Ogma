@@ -1,7 +1,7 @@
 import { Blogpost } from "@g/ctconfig";
 import { component } from "@h/web-components";
+import type { ComponentType } from "@solidjs/element";
 import LucideSeparator from "icon:lucide:separator-horizontal";
-import type { ComponentType } from "solid-element";
 import type { ExtraButtonContext } from "./extra-button-types";
 import shared from "../shared.css";
 import css from "./extra-button.css";

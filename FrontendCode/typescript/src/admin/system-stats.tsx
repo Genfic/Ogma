@@ -1,8 +1,8 @@
 import { toCurrentTimezone } from "@h/date-helpers";
 import { iso8601, long } from "@h/tinytime-templates";
 import { component } from "@h/web-components";
+import { noShadowDOM } from "@solidjs/element";
 import { convert } from "convert";
-import { noShadowDOM } from "solid-element";
 import { onCleanup, Show } from "solid-js";
 
 type MemoryUsageDto = {
@@ -65,7 +65,7 @@ const SystemStats = () => {
 					<>
 						<p>
 							Sampled at{" "}
-							<time class="monospace" dateTime={data().sampledAt} title={long.render(sampledAt())}>
+							<time class="monospace" datetime={data().sampledAt} title={long.render(sampledAt())}>
 								{iso8601.render(sampledAt())}
 							</time>
 						</p>

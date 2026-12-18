@@ -93,7 +93,7 @@ export const Comment = (props: Props) => {
 		props.owner && props.author && props.owner.toLowerCase() === props.author.userName.toLowerCase();
 
 	return (
-		<div id={`comment-${props.id}`} classList={{ comment: true, marked: props.marked }}>
+		<div id={`comment-${props.id}`} class={{ comment: true, marked: props.marked }}>
 			<Switch>
 				<Match when={commentState() === "hidden"}>
 					<HiddenCommentBody onToggleVisibility={() => setHidden(!hidden())} />
@@ -157,16 +157,16 @@ export const Comment = (props: Props) => {
 										type={"button"}
 										class="action-btn small red-hl"
 										title="Report"
-										onclick={report}
+										onClick={report}
 									>
 										<LucideFlag />
 									</button>
 								</Show>
 								<Show when={userOwnsComment()}>
-									<button type={"button"} class="action-btn small" title="Delete" onclick={del}>
+									<button type={"button"} class="action-btn small" title="Delete" onClick={del}>
 										<LucideTrash2 />
 									</button>
-									<button type={"button"} class="action-btn small" title="Edit" onclick={edit}>
+									<button type={"button"} class="action-btn small" title="Edit" onClick={edit}>
 										<LucidePencil />
 									</button>
 								</Show>

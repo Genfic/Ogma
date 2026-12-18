@@ -1,12 +1,10 @@
 import { rm } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
-import { SolidPlugin } from "@angius/bun-plugin-solid";
 import { program } from "@commander-js/extra-typings";
 import { Glob } from "bun";
 import c from "chalk";
 import ct from "chalk-template";
 import convert from "convert";
-import solidLabels from "solid-labels/babel";
 import { Logger } from "./helpers/logger";
 import { hasExtension } from "./helpers/path";
 import { wwwroot } from "./helpers/project-paths";
@@ -16,6 +14,7 @@ import { watch } from "./helpers/watcher";
 import { iconPlugin } from "./plugins/icon-plugin";
 import { manifestPlugin } from "./plugins/manifest-plugin";
 import { cssMinifyPlugin } from "./plugins/minified-css-loader";
+import { solidPlugin } from "./plugins/solid-plugin";
 
 const values = program
 	.option("-v, --verbose", "Verbose mode", false)
@@ -89,13 +88,12 @@ const compile = async (from: Glob, to: string, root: string) => {
 		minify: values.minify,
 		sourcemap: "linked",
 		splitting: true,
+		// Bun 1.5 defaults to production builds; dev builds must opt back in or the
+		// dependencies resolve to their production exports and the Solid diagnostics vanish
+		development: !values.release,
 		plugins: [
 			iconPlugin({ cacheDir: _iconCache }),
-			SolidPlugin({
-				babelOptions: {
-					plugins: [[solidLabels, { dev: false }]],
-				},
-			}),
+			solidPlugin({ dev: !values.release }),
 			cssMinifyPlugin(),
 			manifestPlugin(),
 		],

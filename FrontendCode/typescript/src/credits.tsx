@@ -1,6 +1,6 @@
 import { $query } from "@h/dom";
+import { renderIsland } from "@h/web-components";
 import LucideTrash2 from "icon:lucide:trash-2";
-import { render } from "solid-js/web";
 
 const table = $query("table.credits-table > tbody");
 const addBtn = $query<HTMLButtonElement>("button.add-row");
@@ -22,7 +22,8 @@ const reindexRows = () => {
 
 const newRow = (idx: number, role = "", name = "", link = "") => {
 	const row = document.createElement("tr");
-	render(
+	renderIsland(
+		"credits",
 		() => (
 			<>
 				<td>
@@ -54,7 +55,7 @@ const newRow = (idx: number, role = "", name = "", link = "") => {
 					<button
 						type="button"
 						class="btn remove"
-						onclick={() => {
+						onClick={() => {
 							row.remove();
 							reindexRows();
 						}}
@@ -65,6 +66,11 @@ const newRow = (idx: number, role = "", name = "", link = "") => {
 			</>
 		),
 		row,
+		(err) => (
+			<td colspan={4} style={{ color: "var(--foreground-75, #333)" }}>
+				⚠ This credits row crashed: {err() instanceof Error ? (err() as Error).message : String(err())}
+			</td>
+		),
 	);
 	return row;
 };

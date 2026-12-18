@@ -4,8 +4,8 @@ import { $query, $target } from "@h/dom";
 import { getThemes } from "@h/macros/get-theme-names.macro" with { type: "macro" };
 import { component } from "@h/web-components";
 import { type CookieOptions, cookieStorage, makePersisted } from "@solid-primitives/storage";
+import type { ComponentType } from "@solidjs/element";
 import { capitalize } from "es-toolkit";
-import type { ComponentType } from "solid-element";
 import { createEffect, createSignal, For } from "solid-js";
 import css from "./theme-selector.css";
 
@@ -32,12 +32,16 @@ const ThemeSelector: ComponentType<null> = (_props, { element }) => {
 		} satisfies CookieOptions,
 	});
 
-	createEffect(() => {
-		const t = theme();
-		const name = t === "system" ? preferredTheme : t;
-		themeLink.setAttribute("rel", "stylesheet");
-		themeLink.setAttribute("href", `/css/${name}.css?v=${themeMap[name]}`);
-	});
+	createEffect(
+		() => {
+			const t = theme();
+			return t === "system" ? preferredTheme : t;
+		},
+		(name) => {
+			themeLink.setAttribute("rel", "stylesheet");
+			themeLink.setAttribute("href", `/css/${name}.css?v=${themeMap[name]}`);
+		},
+	);
 
 	useClickOutside(element, () => {
 		details?.removeAttribute("open");
@@ -103,9 +107,9 @@ const ThemeSelector: ComponentType<null> = (_props, { element }) => {
 		<details
 			class="dropdown"
 			ref={$set(details)}
-			ontoggle={onToggle}
-			onfocusout={onFocusOut}
-			onpointerdown={onPointerDown}
+			onToggle={onToggle}
+			onFocusOut={onFocusOut}
+			onPointerDown={onPointerDown}
 		>
 			<summary aria-haspopup="true" aria-controls="theme-list" aria-label="Select theme">
 				{capitalize(theme())} theme
@@ -117,9 +121,9 @@ const ThemeSelector: ComponentType<null> = (_props, { element }) => {
 						<button
 							type="button"
 							role="option"
-							aria-selected={theme() === t}
-							classList={{ active: theme() === t }}
-							onclick={[setTheme, t]}
+							aria-selected={theme() === t ? "true" : "false"}
+							class={{ active: theme() === t }}
+							onClick={() => setTheme(t)}
 						>
 							{capitalize(t)}
 						</button>

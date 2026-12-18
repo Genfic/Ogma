@@ -6,8 +6,8 @@ import {
 import type { GetFolderResult, GetJoinedClubsResponse } from "@g/types-public";
 import { responseErrorMessage } from "@h/error-helpers";
 import { component } from "@h/web-components";
-import { type ComponentType, noShadowDOM } from "solid-element";
-import { createResource, For, Match, Switch } from "solid-js";
+import { type ComponentType, noShadowDOM } from "@solidjs/element";
+import { createMemo, Errored, For, Loading, Show } from "solid-js";
 import { Dialog, type DialogApi } from "./common/_dialog";
 
 const ClubFolderSelector: ComponentType<{ storyId: number; csrf: string }> = (props) => {
@@ -19,17 +19,19 @@ const ClubFolderSelector: ComponentType<{ storyId: number; csrf: string }> = (pr
 	let selectedFolder = $signal<GetFolderResult | null>(null);
 	let dialogRef = $signal<DialogApi>();
 
-	const [clubs] = createResource($get(isOpen), async (condition) => {
-		if (!condition) {
+	// Both derives return null while their gate is closed; opening refetches naturally
+	const clubs = createMemo(async () => {
+		if (!isOpen) {
 			return null;
 		}
 		const res = await getUserClubs();
 		return res.ok ? res.data : null;
 	});
 
-	const [folders] = createResource($get(selectedClub), async (club) => {
+	const folders = createMemo(async () => {
+		const club = selectedClub;
 		if (!club) {
-			throw new Error("Club not selected");
+			return null;
 		}
 		const res = await getFolders(club.id);
 		if (!res.ok) {
@@ -94,38 +96,36 @@ const ClubFolderSelector: ComponentType<{ storyId: number; csrf: string }> = (pr
 			<div class={`msg ${status.success ? "success" : "error"}`}>{status.message}</div>
 
 			<div class="folders">
-				<Switch>
-					<Match when={folders.loading}>
-						<div>Loading folders...</div>
-					</Match>
-					<Match when={folders.error}>
-						<div>Error fetching folders</div>
-					</Match>
-					<Match when={folders}>
-						<For each={folders()} fallback={<div>This club has no folders</div>}>
-							{(folder) => (
-								<button
-									type="button"
-									classList={{
-										locked: !folder.canAdd,
-										active: selectedFolder?.id === folder.id,
-									}}
-									class="folder"
-									onClick={() => (selectedFolder = folder)}
-								>
-									{folder.name}
-								</button>
-							)}
-						</For>
-					</Match>
-				</Switch>
+				<Loading fallback={<div>Loading folders...</div>}>
+					<Errored fallback={() => <div>Error fetching folders</div>}>
+						<Show when={folders()} fallback={<div>This club has no folders</div>}>
+							<For each={folders()}>
+								{(folder) => (
+									<button
+										type="button"
+										class={[
+											"folder",
+											{
+												locked: !folder.canAdd,
+												active: selectedFolder?.id === folder.id,
+											},
+										]}
+										onClick={() => (selectedFolder = folder)}
+									>
+										{folder.name}
+									</button>
+								)}
+							</For>
+						</Show>
+					</Errored>
+				</Loading>
 			</div>
 
 			<div class="buttons">
 				<button type="button" class="active-border add" onClick={add}>
 					Add
 				</button>
-				<button type="button" class="active-border cancel" onClick={[setClub, null]}>
+				<button type="button" class="active-border cancel" onClick={() => setClub(null)}>
 					Go back
 				</button>
 			</div>
@@ -136,7 +136,7 @@ const ClubFolderSelector: ComponentType<{ storyId: number; csrf: string }> = (pr
 		<div class="clubs">
 			<For each={clubs()} fallback={<div>You're not a member of any clubs</div>}>
 				{(club) => (
-					<button type="button" class="club" onClick={[setClub, club]}>
+					<button type="button" class="club" onClick={() => setClub(club)}>
 						<img src={club.icon ?? "ph-250.png"} alt={club.name} width="48" height="48" />
 						<span>{club.name}</span>
 					</button>

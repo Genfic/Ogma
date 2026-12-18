@@ -1,6 +1,7 @@
 import { createEventDispatcher } from "@solid-primitives/event-dispatcher";
+import type { JSX } from "@solidjs/web";
 import LucideX from "icon:lucide:x";
-import { createUniqueId, type JSX, onMount, type ParentComponent, type ParentProps, Show } from "solid-js";
+import { createUniqueId, onSettled, type ParentComponent, type ParentProps, Show } from "solid-js";
 
 export type DialogApi = {
 	open: () => void;
@@ -35,7 +36,7 @@ export const Dialog: ParentComponent<Props> = (props: ParentProps<Props>) => {
 		dispatch("close");
 	};
 
-	onMount(() => {
+	onSettled(() => {
 		if (!maybeDialogRef) {
 			throw new Error("Dialog not mounted");
 		}
@@ -70,8 +71,8 @@ export const Dialog: ParentComponent<Props> = (props: ParentProps<Props>) => {
 			id={id}
 			ref={(e) => (maybeDialogRef = e)}
 			class={["my-dialog", ...(props.classes ?? [])].join(" ")}
-			onmousedown={backdropClose}
-			aria-modal={true}
+			onMouseDown={backdropClose}
+			aria-modal={"true"}
 		>
 			<div class="header">
 				<Show when={props.header}>{props.header}</Show>

@@ -3,12 +3,12 @@ import type { RoleDto } from "@g/types-public";
 import { $id } from "@h/dom";
 import { getFormData } from "@h/form-helpers";
 import { checkboxBool, strippedHexColor } from "@h/valibot-schemas";
+import { renderIsland } from "@h/web-components";
 import LucidePencil from "icon:lucide:pencil";
 import LucideShieldHalf from "icon:lucide:shield-half";
 import LucideTrash2 from "icon:lucide:trash-2";
-import { createResource, For, Match, Show, Switch } from "solid-js";
-import { createStore } from "solid-js/store";
-import { render } from "solid-js/web";
+import { Errored, For, Loading, refresh, Show } from "solid-js";
+import { createStore } from "solid-js";
 import * as v from "valibot";
 
 const parent = $id("roles-app");
@@ -35,10 +35,10 @@ const EmptyRole = {
 const Roles = () => {
 	const [form, setForm] = createStore<Role>(EmptyRole);
 
-	const [roles, { refetch: refetchRoles }] = createResource(async () => {
+	const [roles] = createStore(async () => {
 		const res = await GetApiRoles();
 		return res.data.map((r) => ({ ...r, color: r.color ? `#${r.color.replace("#", "")}` : "" }));
-	});
+	}, []);
 
 	const createRole = async (e: SubmitEvent) => {
 		e.preventDefault();
@@ -53,13 +53,13 @@ const Roles = () => {
 		if (data.id) {
 			const res = await PutApiRoles({ ...data, id: data.id }, headers);
 			if (res.ok) {
-				await refetchRoles();
+				await refresh(roles);
 				cancelEdit();
 			}
 		} else {
 			const res = await PostApiRoles(data, headers);
 			if (res.ok) {
-				await refetchRoles();
+				await refresh(roles);
 			}
 		}
 	};
@@ -68,49 +68,36 @@ const Roles = () => {
 		if (confirm("Delete permanently?")) {
 			const res = await DeleteApiRoles(role.id, headers);
 			if (res.ok) {
-				await refetchRoles();
+				await refresh(roles);
 			}
 		}
 	};
 
 	const editRole = (role: RoleDto) => {
-		setForm(role);
+		setForm((draft) => Object.assign(draft, role));
 	};
 
 	const cancelEdit = () => {
-		setForm(EmptyRole);
+		setForm((draft) => Object.assign(draft, EmptyRole));
 	};
 
 	return (
 		<>
-			<form id="namespace" class="auto" method="post" onsubmit={createRole}>
+			<form id="namespace" class="auto" method="post" onSubmit={createRole}>
 				<label for="role-name">Name</label>
-				<input id="role-name" type="text" name="name" class="o-form-control" prop:value={form.name} />
+				<input id="role-name" type="text" name="name" class="o-form-control" value={form.name} />
 
 				<label for="role-color">Color</label>
-				<input id="role-color" type="color" name="color" class="o-form-control" prop:value={form.color} />
+				<input id="role-color" type="color" name="color" class="o-form-control" value={form.color ?? ""} />
 
 				<label for="role-isStaff">Is Staff</label>
-				<input
-					id="role-isStaff"
-					type="checkbox"
-					name="isStaff"
-					class="o-form-control"
-					prop:checked={form.isStaff}
-				/>
+				<input id="role-isStaff" type="checkbox" name="isStaff" class="o-form-control" checked={form.isStaff} />
 
 				<label for="role-order">Order</label>
-				<input
-					id="role-order"
-					type="number"
-					name="order"
-					class="o-form-control"
-					min="0"
-					prop:value={form.order}
-				/>
+				<input id="role-order" type="number" name="order" class="o-form-control" min="0" value={form.order} />
 
 				<Show when={form.id}>
-					<input type="hidden" name="id" prop:value={form.id} />
+					<input type="hidden" name="id" value={form.id} />
 				</Show>
 
 				<div class="form-row">
@@ -118,7 +105,7 @@ const Roles = () => {
 						{form.id ? "Edit" : "Add"}
 					</button>
 					<Show when={form.id}>
-						<button class="btn btn-secondary" type="button" onclick={cancelEdit}>
+						<button class="btn btn-secondary" type="button" onClick={cancelEdit}>
 							Cancel
 						</button>
 					</Show>
@@ -127,17 +114,21 @@ const Roles = () => {
 
 			<br />
 
-			<Switch>
-				<Match when={roles.loading}>
+			<Loading
+				fallback={
 					<button class="btn btn-primary" type="button" disabled>
 						<span class="spinner-grow spinner-grow-sm" aria-hidden="true" />
 						Loading...
 					</button>
-				</Match>
-				<Match when={roles.error}>{roles.error}</Match>
-				<Match when={roles}>
+				}
+			>
+				<Errored
+					fallback={(err) => (
+						<span class="error">{String(err() instanceof Error ? (err() as Error).message : err())}</span>
+					)}
+				>
 					<ul class="items-list">
-						<For each={roles()}>
+						<For each={roles}>
 							{(role) => (
 								<li>
 									<div class="deco" style={{ background: role.color }}>
@@ -152,10 +143,10 @@ const Roles = () => {
 										</h3>
 									</div>
 									<div class="actions">
-										<button type="button" class="action" onclick={[deleteRole, role]}>
+										<button type="button" class="action" onClick={() => deleteRole(role)}>
 											<LucideTrash2 />
 										</button>
-										<button type="button" class="action" onclick={[editRole, role]}>
+										<button type="button" class="action" onClick={() => editRole(role)}>
 											<LucidePencil />
 										</button>
 									</div>
@@ -163,10 +154,10 @@ const Roles = () => {
 							)}
 						</For>
 					</ul>
-				</Match>
-			</Switch>
+				</Errored>
+			</Loading>
 		</>
 	);
 };
 
-render(() => <Roles />, parent);
+renderIsland("roles", () => <Roles />, parent);

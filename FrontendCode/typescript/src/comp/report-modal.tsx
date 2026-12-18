@@ -2,8 +2,8 @@ import { Report } from "@g/ctconfig";
 import { PostApiReports as postReport } from "@g/paths-public";
 import type { ReportableContentType } from "@g/types-public";
 import { component } from "@h/web-components";
-import { type ComponentType, noShadowDOM } from "solid-element";
-import { onMount } from "solid-js";
+import { type ComponentType, noShadowDOM } from "@solidjs/element";
+import { onSettled } from "solid-js";
 import { Dialog, type DialogApi } from "./common/_dialog";
 
 export type ReportModalElement = HTMLElement & {
@@ -29,7 +29,7 @@ const ReportModal: ComponentType<{
 	let itemId = $signal(props.itemId);
 	let itemType = $signal(props.itemType);
 
-	onMount(() => {
+	onSettled(() => {
 		if (props.openSelector) {
 			const el = document.querySelector(props.openSelector);
 			if (el) {
@@ -100,12 +100,12 @@ const ReportModal: ComponentType<{
 						id="reason"
 						class="o-form-control active-border"
 						rows="5"
-						minLength={rules.min}
-						maxLength={rules.max}
+						minlength={rules.min}
+						maxlength={rules.max}
 						onInput={updateText}
 					/>
 
-					<div class="counter" classList={{ invalid: !validate() }}>
+					<div class={["counter", { invalid: !validate() }]}>
 						<div
 							class="o-progress-bar"
 							style={{ width: `${Math.min(100, 100 * (chars() / rules.max))}%` }}

@@ -1,10 +1,11 @@
 import { DeleteAdminApiInfractions, GetAdminApiUserInfractions } from "@g/paths-internal";
+import type { GetUserInfractionsInfractionDetails } from "@g/types-internal";
 import { toCurrentTimezone } from "@h/date-helpers";
 import { responseErrorMessage } from "@h/error-helpers";
 import { EU, iso8601 } from "@h/tinytime-templates";
 import { component } from "@h/web-components";
-import { noShadowDOM } from "solid-element";
-import { createResource, For } from "solid-js";
+import { noShadowDOM } from "@solidjs/element";
+import { createStore, For, refresh } from "solid-js";
 import { ManageInfraction, type ManageInfractionApi } from "./components/manage-infraction-component";
 
 const date = (dt: Date) => iso8601.render(dt);
@@ -15,18 +16,19 @@ const ManageInfractions = (props: { userId: number; csrf: string }) => {
 
 	const headers = { RequestVerificationToken: props.csrf ?? "" };
 
-	const [infractionsResource, { refetch }] = createResource(async () => {
-		const res = await GetAdminApiUserInfractions(props.userId, headers);
-
-		if (res.ok) {
+	const [infractionsResource] = createStore<GetUserInfractionsInfractionDetails>(
+		async () => {
+			const res = await GetAdminApiUserInfractions(props.userId, headers);
+			if (res.status !== 200) {
+				throw new Error(responseErrorMessage(res));
+			}
 			return res.data;
-		}
+		},
+		{ userId: props.userId, infractions: [], infractionTypes: [] },
+	);
 
-		throw new Error(responseErrorMessage(res));
-	});
-
-	const infractions = $memo(infractionsResource());
-	const userInfractions = $memo(infractions?.infractions ?? []);
+	const infractions = infractionsResource;
+	const userInfractions = $memo(infractions.infractions ?? []);
 
 	const infractionPopupRef = $signal<ManageInfractionApi>();
 
@@ -41,7 +43,7 @@ const ManageInfractions = (props: { userId: number; csrf: string }) => {
 			throw new Error(responseErrorMessage(res));
 		}
 
-		await refetch();
+		await refresh(infractionsResource);
 	};
 
 	const addInfraction = () => {
@@ -60,9 +62,7 @@ const ManageInfractions = (props: { userId: number; csrf: string }) => {
 					return (
 						<details class="infraction details">
 							<summary class={isDone ? "passed" : ""}>
-								<strong classList={{ type: true, [infra.type.toLowerCase()]: true }}>
-									{infra.type}
-								</strong>{" "}
+								<strong class={{ type: true, [infra.type.toLowerCase()]: true }}>{infra.type}</strong>{" "}
 								issued <time datetime={date(infra.issueDate)}>{dateEu(infra.issueDate)}</time>, expires{" "}
 								<time datetime={date(infra.activeUntil)}>{dateEu(infra.activeUntil)}</time>
 							</summary>
@@ -79,7 +79,7 @@ const ManageInfractions = (props: { userId: number; csrf: string }) => {
 							{!infra.removedAt && (
 								<>
 									<br />
-									<button type="button" class="btn" onClick={[removeInfraction, infra.id]}>
+									<button type="button" class="btn" onClick={() => removeInfraction(infra.id)}>
 										Remove
 									</button>
 								</>
@@ -94,7 +94,7 @@ const ManageInfractions = (props: { userId: number; csrf: string }) => {
 				csrf={props.csrf}
 				types={infractions?.infractionTypes ?? []}
 				userId={props.userId}
-				onSuccess={refetch}
+				onSuccess={() => void refresh(infractionsResource)}
 			/>
 		</>
 	);

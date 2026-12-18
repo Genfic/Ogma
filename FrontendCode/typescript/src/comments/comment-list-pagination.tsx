@@ -31,9 +31,8 @@ export const CommentListPagination = (props: Props) => {
 					{(idx) => (
 						<button
 							type="button"
-							onClick={[props.changePage, idx]}
-							classList={{ active: idx === props.page }}
-							class="page button"
+							onClick={() => props.changePage(idx)}
+							class={["page button", { active: idx === props.page }]}
 						>
 							{idx}
 						</button>

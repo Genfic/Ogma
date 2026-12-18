@@ -8,9 +8,9 @@ import { attempt, attemptAsync, responseErrorMessage } from "@h/error-helpers";
 import { log } from "@h/logger";
 import { iso8601 } from "@h/tinytime-templates";
 import { component } from "@h/web-components";
+import { noShadowDOM } from "@solidjs/element";
 import { clsx } from "clsx";
-import { noShadowDOM } from "solid-element";
-import { type Component, createResource, For, Show } from "solid-js";
+import { type Component, createStore, For, Loading } from "solid-js";
 import css from "./setup-passkey.css";
 
 const makeRaw = (data: ArrayBuffer): string =>
@@ -24,13 +24,13 @@ const SetupPasskey: Component<{ csrf: string }> = (props) => {
 
 	const headers = { RequestVerificationToken: props.csrf };
 
-	const [passkeys, { mutate }] = createResource(async () => {
+	const [passkeys, setPasskeys] = createStore(async () => {
 		const res = await listPasskeys();
 		if (!res.ok) {
 			throw new Error(responseErrorMessage(res));
 		}
 		return res.data;
-	});
+	}, []);
 
 	let loading = $signal(false);
 	let name = $signal<string | null>(null);
@@ -45,7 +45,7 @@ const SetupPasskey: Component<{ csrf: string }> = (props) => {
 		if (!res.ok) {
 			throw new Error(responseErrorMessage(res));
 		}
-		mutate((old) => old?.filter((p) => p.id !== id));
+		setPasskeys((draft) => draft.filter((p) => p.id !== id));
 	};
 
 	const setup = async () => {
@@ -115,7 +115,7 @@ const SetupPasskey: Component<{ csrf: string }> = (props) => {
 		}
 
 		const newKey = keyRes.data;
-		mutate((old) => [...(old ?? []), newKey]);
+		setPasskeys((draft) => [...draft, newKey]);
 
 		loading = false;
 	};
@@ -124,7 +124,7 @@ const SetupPasskey: Component<{ csrf: string }> = (props) => {
 		<>
 			<h3>Existing passkeys</h3>
 			<br />
-			<Show when={!passkeys.loading} fallback={<p>Loading passkeys...</p>}>
+			<Loading fallback={<p>Loading passkeys...</p>}>
 				<table class="o-table">
 					<thead>
 						<tr>
@@ -133,7 +133,7 @@ const SetupPasskey: Component<{ csrf: string }> = (props) => {
 						</tr>
 					</thead>
 					<tbody>
-						<For each={passkeys()}>
+						<For each={passkeys}>
 							{(key) => (
 								<tr>
 									<td>{key.name ?? "[unnamed]"}</td>
@@ -143,7 +143,7 @@ const SetupPasskey: Component<{ csrf: string }> = (props) => {
 										</time>
 									</td>
 									<td>
-										<button title={key.id} type="button" class="btn" onclick={[remove, key.id]}>
+										<button title={key.id} type="button" class="btn" onClick={() => remove(key.id)}>
 											Delete
 										</button>
 									</td>
@@ -152,7 +152,7 @@ const SetupPasskey: Component<{ csrf: string }> = (props) => {
 						</For>
 					</tbody>
 				</table>
-			</Show>
+			</Loading>
 
 			<br />
 			<hr />

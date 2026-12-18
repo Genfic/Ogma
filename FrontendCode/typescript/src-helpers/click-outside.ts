@@ -1,5 +1,5 @@
 import type { ICustomElement } from "component-register/types/utils";
-import { onCleanup, onMount } from "solid-js";
+import { onSettled } from "solid-js";
 
 export const useClickOutside = (element: ICustomElement, callback: () => void) => {
 	const handleClick = (event: MouseEvent) => {
@@ -9,11 +9,9 @@ export const useClickOutside = (element: ICustomElement, callback: () => void) =
 			callback();
 		}
 	};
-	onMount(() => {
+	onSettled(() => {
 		document.addEventListener("click", handleClick);
-	});
-	onCleanup(() => {
-		document.removeEventListener("click", handleClick);
+		return () => document.removeEventListener("click", handleClick);
 	});
 };
 

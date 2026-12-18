@@ -1,14 +1,14 @@
 import { DeleteAdminApiCache, GetAdminApiCache } from "@g/paths-internal";
 import { responseErrorMessage } from "@h/error-helpers";
 import { component } from "@h/web-components";
-import type { ComponentType } from "solid-element";
-import { createResource, Match, Switch } from "solid-js";
+import type { ComponentType } from "@solidjs/element";
+import { createMemo, Match, refresh, Switch } from "solid-js";
 import css from "./cache-info.css";
 
 const CacheInfo: ComponentType<{ csrf: string }> = (props) => {
 	let primed = $signal(false);
 
-	const [cacheCount, { refetch }] = createResource(async () => {
+	const cacheCount = createMemo(async () => {
 		const res = await GetAdminApiCache();
 
 		if (!res.ok) {
@@ -31,7 +31,7 @@ const CacheInfo: ComponentType<{ csrf: string }> = (props) => {
 		if (confirm("Are you sure?")) {
 			const res = await DeleteAdminApiCache({ RequestVerificationToken: props.csrf });
 			if (res.ok) {
-				await refetch();
+				await refresh(cacheCount);
 			} else {
 				console.error("Failed to purge cache:", res);
 			}
@@ -52,8 +52,8 @@ const CacheInfo: ComponentType<{ csrf: string }> = (props) => {
 						type="button"
 						class="purge"
 						onClick={purge}
-						onmouseleave={mouseLeft}
-						onmouseenter={mouseEntered}
+						onMouseLeave={mouseLeft}
+						onMouseEnter={mouseEntered}
 					>
 						Purge
 					</button>

@@ -1,7 +1,7 @@
 import { diff } from "@angius/htmldiff";
 import { GetApiDocumentsVersion } from "@g/paths-public";
 import { component } from "@h/web-components";
-import { type ComponentType, noShadowDOM } from "solid-element";
+import { type ComponentType, noShadowDOM } from "@solidjs/element";
 import { Show, createSignal } from "solid-js";
 import { Dialog, type DialogApi } from "./common/_dialog";
 import css from "./doc-diff.css";
@@ -90,7 +90,7 @@ const DocDiff: ComponentType<Props> = (props) => {
 
 	return (
 		<>
-			<button class="btn inline diff-btn" title="Show diff" onclick={() => openDiff()} aria-controls={id()}>
+			<button class="btn inline diff-btn" title="Show diff" onClick={() => openDiff()} aria-controls={id()}>
 				diff
 			</button>
 

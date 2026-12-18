@@ -1,7 +1,7 @@
 import { PostAdminApiInfractions } from "@g/paths-internal";
 import type { InfractionType } from "@g/types-internal";
 import { responseErrorMessage } from "@h/error-helpers";
-import { type Component, createSignal, For, onMount } from "solid-js";
+import { type Component, createSignal, For, onSettled } from "solid-js";
 import { Dialog, type DialogApi } from "../../comp/common/_dialog";
 
 export interface ManageInfractionApi {
@@ -64,7 +64,7 @@ export const ManageInfraction: Component<ManageInfractionProps> = (props) => {
 		props.onSuccess();
 	};
 
-	onMount(() => {
+	onSettled(() => {
 		props.ref?.({
 			open: () => {
 				dialogRef?.open();

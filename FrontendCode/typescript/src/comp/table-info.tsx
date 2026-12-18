@@ -3,7 +3,7 @@ import { responseErrorMessage } from "@h/error-helpers";
 import { component } from "@h/web-components";
 import { convert } from "convert";
 import { orderBy } from "es-toolkit";
-import { type Component, createResource, For } from "solid-js";
+import { createMemo, createStore, type Component, For } from "solid-js";
 import css from "./table-info.css";
 
 const formatBytes = (bytes: number, decimals = 2) => {
@@ -14,29 +14,24 @@ const TableInfo: Component = () => {
 	let sortBy = $signal<"size" | "name">("size");
 	let sortOrder = $signal<"asc" | "desc">("desc");
 
-	const [tableInfo, { mutate: setTableInfo }] = createResource(
-		async () => {
-			const res = await GetAdminApiTelemetryGetTableInfo();
-			if (!res.ok) {
-				throw new Error(responseErrorMessage(res));
-			}
+	const [tableInfo] = createStore(async () => {
+		const res = await GetAdminApiTelemetryGetTableInfo();
+		if (!res.ok) {
+			throw new Error(responseErrorMessage(res));
+		}
 
-			const data = res.data;
+		return Object.entries(res.data).map(([k, v]) => ({
+			name: k,
+			size: Number.parseInt(v, 10),
+		}));
+	}, []);
 
-			const elements = Object.entries(data).map(([k, v]) => ({
-				name: k,
-				size: Number.parseInt(v, 10),
-			}));
-
-			return orderBy(elements, [sortBy], [sortOrder]);
-		},
-		{ initialValue: [] },
-	);
+	// Sorting stays local: instant on click, and a refetch re-applies the current sort
+	const sorted = createMemo(() => orderBy(tableInfo, [sortBy], [sortOrder]));
 
 	const sort = (by: "size" | "name") => {
 		sortBy = by;
 		sortOrder = sortOrder === "desc" ? "asc" : "desc";
-		setTableInfo((prev) => orderBy(prev, [by], [sortOrder]));
 	};
 
 	return (
@@ -44,12 +39,12 @@ const TableInfo: Component = () => {
 			<thead>
 				<tr>
 					<th>
-						<button type="button" class="sort" onClick={[sort, "name"]}>
+						<button type="button" class="sort" onClick={() => sort("name")}>
 							Table {sortBy !== "name" ? "⯁" : sortOrder === "asc" ? "⯆" : "⯅"}
 						</button>
 					</th>
-					<th colSpan={2}>
-						<button type="button" class="sort" onClick={[sort, "size"]}>
+					<th colspan={2}>
+						<button type="button" class="sort" onClick={() => sort("size")}>
 							Size {sortBy !== "size" ? "⯁" : sortOrder === "asc" ? "⯆" : "⯅"}
 						</button>
 					</th>
@@ -57,10 +52,10 @@ const TableInfo: Component = () => {
 			</thead>
 			<tbody>
 				<For
-					each={tableInfo()}
+					each={sorted()}
 					fallback={
 						<tr>
-							<td colSpan={3}>Loading...</td>
+							<td colspan={3}>Loading...</td>
 						</tr>
 					}
 				>

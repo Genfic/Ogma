@@ -1,10 +1,10 @@
 import { component } from "@h/web-components";
 import { debounce } from "@solid-primitives/scheduled";
+import type { ComponentType } from "@solidjs/element";
 import LucideDownload from "icon:lucide:download";
 import LucideSave from "icon:lucide:save";
 import LucideSaveOff from "icon:lucide:save-off";
-import type { ComponentType } from "solid-element";
-import { createEffect, onCleanup, Show } from "solid-js";
+import { createEffect, Show } from "solid-js";
 import type { ExtraButtonContext } from "./extra-button-types";
 import shared from "../shared.css";
 import css from "./extra-button.css";
@@ -14,20 +14,21 @@ const AutosaveButton: ComponentType<{ context?: ExtraButtonContext; key: string;
 
 	let saveExists = $signal(false);
 
-	createEffect(() => {
-		const input = props.context?.input;
+	createEffect(
+		() => props.context?.input,
+		(input) => {
+			if (!(input instanceof EventTarget)) {
+				return;
+			}
 
-		if (!(input instanceof EventTarget)) {
-			return;
-		}
+			saveExists = (localStorage.getItem(key)?.length ?? -1) > 0;
 
-		saveExists = (localStorage.getItem(key)?.length ?? -1) > 0;
-
-		input.addEventListener("input", save);
-		onCleanup(() => {
-			input.removeEventListener("input", save);
-		});
-	});
+			input.addEventListener("input", save);
+			return () => {
+				input.removeEventListener("input", save);
+			};
+		},
+	);
 
 	const save = debounce(() => {
 		if (!enabled) {

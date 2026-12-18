@@ -5,11 +5,12 @@ import {
 	type Component,
 	createEffect,
 	createMemo,
-	createResource,
 	createSignal,
+	createStore,
 	For,
-	onMount,
-	onCleanup,
+	Loading,
+	onSettled,
+	refresh,
 } from "solid-js";
 import { Comment } from "./comment";
 import { CommentListPagination } from "./comment-list-pagination";
@@ -26,48 +27,58 @@ interface Props {
 export const CommentList: Component<Props> = (props) => {
 	const [currentPage, setCurrentPage] = createSignal(1);
 	const [highlight, setHighlight] = createSignal<string | null>(null);
-	const [reload, setReload] = createSignal(0);
 	const [username, setUsername] = createSignal<string | null>(null);
 	const [deleted, setDeleted] = createSignal<string[]>([]);
 
-	const [commentsData] = createResource(
-		() => [props.id, currentPage(), reload()] as const,
-		async ([id, page]) => {
-			const res = await GetApiComments(id, page);
-			if (!res.ok) {
+	const [commentsData] = createStore(
+		async () => {
+			const res = await GetApiComments(props.id, currentPage());
+			// Status check, not `ok`: the 304 member also has ok === "true" with data undefined
+			if (res.status !== 200) {
 				throw new Error(responseErrorMessage(res));
 			}
-			setUsername(res.headers.get("X-Username"));
-			return res.data;
+			// A derive may only read state it fetches through; the username from the
+			// response headers lands in the store and the effect below mirrors it out
+			return { ...res.data, username: res.headers.get("X-Username") };
+		},
+		{ elements: [], total: 0, perPage: 0, pages: 0, page: 1, username: null },
+	);
+
+	createEffect(
+		() => commentsData.username,
+		(username) => {
+			if (username) {
+				setUsername(username);
+			}
 		},
 	);
 
-	createEffect(() => {
-		const targetId = highlight();
+	createEffect(
+		() => (commentsData.elements.length > 0 ? highlight() || undefined : undefined),
+		(targetId) => {
+			if (targetId === undefined) {
+				return;
+			}
 
-		if (commentsData.state !== "ready" || !targetId || targetId.length <= 0) {
-			return;
-		}
+			const scrollToComment = () => {
+				document.getElementById(`comment-${targetId}`)?.scrollIntoView({
+					behavior: "smooth",
+					block: "center",
+					inline: "nearest",
+				});
+			};
 
-		const scrollToComment = () => {
-			document.getElementById(`comment-${targetId}`)?.scrollIntoView({
-				behavior: "smooth",
-				block: "center",
-				inline: "nearest",
-			});
-		};
+			if (document.visibilityState === "visible") {
+				requestAnimationFrame(scrollToComment);
+				return;
+			}
 
-		if (document.visibilityState === "visible") {
-			requestAnimationFrame(scrollToComment);
-			return;
-		}
-
-		document.addEventListener("visibilitychange", scrollToComment, { once: true });
-
-		onCleanup(() => {
-			document.removeEventListener("visibilitychange", scrollToComment);
-		});
-	});
+			document.addEventListener("visibilitychange", scrollToComment, { once: true });
+			return () => {
+				document.removeEventListener("visibilitychange", scrollToComment);
+			};
+		},
+	);
 
 	const changeHighlight = (e: MouseEvent, id: string) => {
 		e.preventDefault();
@@ -80,45 +91,43 @@ export const CommentList: Component<Props> = (props) => {
 		history.replaceState(undefined, "", `#comment-${id}`);
 	};
 
-	const comments = createMemo<CommentDto[]>((prev) => {
-		const data = commentsData();
-		if (commentsData.state === "ready" && data) {
-			return data.elements.map((c) => ({ ...c, deletedBy: deleted().includes(c.id) ? "User" : c.deletedBy }));
-		}
-		return prev ?? [];
-	});
+	const comments = createMemo<CommentDto[]>(() =>
+		commentsData.elements.map((c) => ({ ...c, deletedBy: deleted().includes(c.id) ? "User" : c.deletedBy })),
+	);
 
-	const totalComments = () => commentsData()?.total ?? 0;
-	const commentsPerPage = () => commentsData()?.perPage ?? 0;
-	const totalPages = () => commentsData()?.pages ?? 0;
+	const totalComments = () => commentsData.total;
+	const commentsPerPage = () => commentsData.perPage;
+	const totalPages = () => commentsData.pages;
 
-	onMount(() => {
+	onSettled(() => {
 		props.ref?.({
 			submitted: (id: string) => {
 				setCurrentPage(1);
 				setHighlight(id);
-				setReload((r) => r + 1);
+				void refresh(commentsData);
 			},
 		});
 	});
 
 	// Handle Deep Linking
-	onMount(async () => {
-		const hash = window.location.hash;
-		const match = hash.match(/^#comment-([a-zA-Z0-9]+)$/);
+	onSettled(() => {
+		void (async () => {
+			const hash = window.location.hash;
+			const match = hash.match(/^#comment-([a-zA-Z0-9]+)$/);
 
-		if (!match?.[1]) {
-			return;
-		}
+			if (!match?.[1]) {
+				return;
+			}
 
-		setHighlight(match[1]);
+			setHighlight(match[1]);
 
-		const res = await GetApiCommentsLocate(props.id, match[1]);
-		if (res.ok) {
-			setCurrentPage(res.data.page);
-		} else {
-			console.error(responseErrorMessage(res));
-		}
+			const res = await GetApiCommentsLocate(props.id, match[1]);
+			if (res.ok) {
+				setCurrentPage(res.data.page);
+			} else {
+				console.error(responseErrorMessage(res));
+			}
+		})();
 	});
 
 	const changePage = (page: number) => {
@@ -130,8 +139,8 @@ export const CommentList: Component<Props> = (props) => {
 	};
 
 	const deleteComment = (id: string) => {
-		setReload((r) => r + 1);
 		setDeleted([...deleted(), id]);
+		void refresh(commentsData);
 	};
 
 	const pagination = () => (
@@ -147,19 +156,21 @@ export const CommentList: Component<Props> = (props) => {
 
 	return (
 		<div>
-			{pagination()}
-			<For each={comments()}>
-				{(c) => (
-					<Comment
-						onHighlightChange={(e) => changeHighlight(e, c.id)}
-						onDelete={() => deleteComment(c.id)}
-						marked={c.id === highlight()}
-						owner={username()}
-						{...c}
-					/>
-				)}
-			</For>
-			{pagination()}
+			<Loading fallback={<p>Loading comments...</p>}>
+				{pagination()}
+				<For each={comments()}>
+					{(c) => (
+						<Comment
+							onHighlightChange={(e) => changeHighlight(e, c.id)}
+							onDelete={() => deleteComment(c.id)}
+							marked={c.id === highlight()}
+							owner={username()}
+							{...c}
+						/>
+					)}
+				</For>
+				{pagination()}
+			</Loading>
 		</div>
 	);
 };

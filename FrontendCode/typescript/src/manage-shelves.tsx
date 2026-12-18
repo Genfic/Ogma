@@ -2,12 +2,12 @@ import { Shelf } from "@g/ctconfig";
 import { DeleteApiShelves, GetApiShelves, PostApiShelves, PutApiShelves } from "@g/paths-public";
 import { responseErrorMessage } from "@h/error-helpers";
 import { component } from "@h/web-components";
+import { noShadowDOM } from "@solidjs/element";
 import type { ProblemDetails } from "@t/utils";
 import { omit } from "es-toolkit";
 import LucidePencil from "icon:lucide:pencil";
 import LucideTrash2 from "icon:lucide:trash-2";
-import { noShadowDOM } from "solid-element";
-import { createResource, For } from "solid-js";
+import { createStore, For, refresh } from "solid-js";
 import { InputCounter } from "./comp/common/_input-counter";
 import { InputToggle } from "./comp/common/_input-toggle";
 import { Icon } from "./comp/common/Icon";
@@ -43,13 +43,13 @@ const ManageShelves = (props: Props) => {
 
 	const headers = { RequestVerificationToken: props.csrf };
 
-	const [shelves, { refetch }] = createResource(async () => {
+	const [shelves] = createStore(async () => {
 		const res = await GetApiShelves(props.userName, 1);
 		if (res.ok) {
 			return res.data;
 		}
 		throw res.data;
-	});
+	}, []);
 
 	let formData = $signal<ShelfModel>(EmptyShelf);
 
@@ -78,14 +78,14 @@ const ManageShelves = (props: Props) => {
 		if (data.id) {
 			const res = await PutApiShelves({ ...data, id: data.id }, headers);
 			if (res.ok) {
-				await refetch();
+				await refresh(shelves);
 			} else if (res.status === 400) {
 				errors = Object.values((res as unknown as ProblemDetails).errors).flat();
 			}
 		} else {
 			const res = await PostApiShelves(omit(data, ["id"]), headers);
 			if (res.ok) {
-				await refetch();
+				await refresh(shelves);
 			} else if (res.status === 400) {
 				errors = Object.values((res as unknown as ProblemDetails).errors).flat();
 			}
@@ -107,7 +107,7 @@ const ManageShelves = (props: Props) => {
 			if (!res.ok) {
 				throw new Error(responseErrorMessage(res));
 			}
-			await refetch();
+			await refresh(shelves);
 		}
 	};
 
@@ -119,7 +119,7 @@ const ManageShelves = (props: Props) => {
 				</ul>
 			</div>
 
-			<form class="form" id="category" onsubmit={createOrUpdateShelf}>
+			<form class="form" id="category" onSubmit={createOrUpdateShelf}>
 				<div class="form-row">
 					<InputCounter
 						label="Name"
@@ -171,7 +171,7 @@ const ManageShelves = (props: Props) => {
 						<legend>Icon</legend>
 
 						<div class="select-group">
-							<input type="radio" name="iconId" id={"icon-none"} onchange={handleInput("iconId", null)} />
+							<input type="radio" name="iconId" id={"icon-none"} onChange={handleInput("iconId", null)} />
 							<label for={"icon-none"}>None</label>
 							<For each={icons()}>
 								{(i) => (
@@ -182,7 +182,7 @@ const ManageShelves = (props: Props) => {
 											id={`icon-${i.Id}`}
 											value={i.Id}
 											checked={formData.iconId === i.Id}
-											onchange={handleInput("iconId", i.Id)}
+											onChange={handleInput("iconId", i.Id)}
 										/>
 										<label for={`icon-${i.Id}`}>
 											<span style={{ display: "block", width: 0, height: 0, overflow: "hidden" }}>
@@ -208,7 +208,7 @@ const ManageShelves = (props: Props) => {
 					<button type="submit" class="btn btn-primary wide">
 						{formData.id ? "Update" : "Create"}
 					</button>
-					<button type="reset" class="btn" onclick={clear}>
+					<button type="reset" class="btn" onClick={clear}>
 						Clear
 					</button>
 				</div>
@@ -217,7 +217,7 @@ const ManageShelves = (props: Props) => {
 			<hr />
 
 			<ul class="shelves generic-list">
-				<For each={shelves()}>
+				<For each={shelves}>
 					{(s) => (
 						<li class="bookshelf-card calm" style={{ "--shelf-color": s.color ?? undefined }}>
 							<div class="ico">
@@ -231,11 +231,16 @@ const ManageShelves = (props: Props) => {
 									type="button"
 									class="btn"
 									title="Delete bookshelf"
-									onclick={[deleteShelf, s.id]}
+									onClick={() => deleteShelf(s.id)}
 								>
 									<LucideTrash2 />
 								</button>
-								<button type="button" class="btn" title="Edit bookshelf" onclick={[editShelf, s]}>
+								<button
+									type="button"
+									class="btn"
+									title="Edit bookshelf"
+									onClick={() => editShelf(s as ShelfModel)}
+								>
 									<LucidePencil />
 								</button>
 							</div>

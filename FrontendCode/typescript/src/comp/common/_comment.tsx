@@ -10,6 +10,6 @@ interface CommentProps {
  * @param props - The component props, including the 'text' for the comment.
  * @returns A Comment DOM node.
  */
-export const Comment: Component<CommentProps> = ({ text }) => {
-	return document.createComment(text);
+export const Comment: Component<CommentProps> = (props) => {
+	return document.createComment(props.text);
 };

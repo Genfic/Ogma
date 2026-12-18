@@ -19,7 +19,7 @@
 			"@t/*": ["./types/*"]
 		},
 		"jsx": "preserve",
-		"jsxImportSource": "solid-js",
+		"jsxImportSource": "@solidjs/web",
 		"resolveJsonModule": true
 	},
 	"exclude": ["tools", "src/sw"]

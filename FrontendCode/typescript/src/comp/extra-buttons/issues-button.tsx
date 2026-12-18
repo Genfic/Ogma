@@ -1,8 +1,8 @@
 import { analyze, applyIssues, type Issue, RULES } from "@h/md-issues";
 import { component } from "@h/web-components";
+import { type ComponentType, noShadowDOM } from "@solidjs/element";
 import LucidePencil from "icon:lucide:pencil";
 import LucideRefreshCw from "icon:lucide:refresh-cw";
-import { type ComponentType, noShadowDOM } from "solid-element";
 import { For, Show } from "solid-js";
 import { Dialog, type DialogApi } from "../common/_dialog";
 import type { ExtraButtonContext } from "./extra-button-types";

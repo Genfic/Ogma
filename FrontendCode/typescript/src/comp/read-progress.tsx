@@ -1,8 +1,8 @@
 import { clamp, normalize } from "@h/math-helpers";
 import { component } from "@h/web-components";
+import type { ComponentType } from "@solidjs/element";
 import type { Empty } from "@t/utils";
-import type { ComponentType } from "solid-element";
-import { onCleanup, onMount } from "solid-js";
+import { onSettled } from "solid-js";
 import css from "./read-progress.css";
 
 const ReadProgress: ComponentType<Empty> = (_, { element }) => {
@@ -37,15 +37,14 @@ const ReadProgress: ComponentType<Empty> = (_, { element }) => {
 
 	const handleResize = () => updateProgress();
 
-	onMount(() => {
+	onSettled(() => {
 		document.addEventListener("scroll", handleScroll);
 		window.addEventListener("resize", handleResize);
 		updateProgress();
-	});
-
-	onCleanup(() => {
-		document.removeEventListener("scroll", handleScroll);
-		window.removeEventListener("resize", handleResize);
+		return () => {
+			document.removeEventListener("scroll", handleScroll);
+			window.removeEventListener("resize", handleResize);
+		};
 	});
 
 	return <div class="bar" style={{ width: `${progress * 100}%` }} />;

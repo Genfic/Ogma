@@ -1,4 +1,4 @@
-import { type Component, createUniqueId, mergeProps, Show } from "solid-js";
+import { type Component, createUniqueId, merge, Show } from "solid-js";
 
 interface InputToggleProps {
 	label: string;
@@ -11,7 +11,7 @@ interface InputToggleProps {
 const instanceId = createUniqueId();
 
 export const InputToggle: Component<InputToggleProps> = (props) => {
-	const merged = mergeProps(
+	const merged = merge(
 		{
 			desc: null,
 			value: false,
@@ -36,7 +36,7 @@ export const InputToggle: Component<InputToggleProps> = (props) => {
 			</Show>
 
 			<div class="toggle-input">
-				<input type="checkbox" name={name} id={instanceId + name} checked={merged.value} onchange={handle} />
+				<input type="checkbox" name={name} id={instanceId + name} checked={merged.value} onChange={handle} />
 				<label for={instanceId + name}>
 					<span class="toggle">
 						<span class="dot" />
