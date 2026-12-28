@@ -33,17 +33,13 @@ sanitizer.attributeWhitelist.class = true;
 sanitizer.attributeWhitelist.style = false;
 sanitizer.attributeWhitelist.id = false;
 
-// Only schemes a Markdown link or image can legitimately need. This is what rejects
-// `javascript:`, `data:`, `file:` and friends. Relative hrefs such as `/user/name` carry no
-// scheme and are unaffected.
-// sanitizer.schemaWhiteList = ["http:", "https:", "mailto:"];
-
-// The library only scheme-checks `href` and `action` (see `uriAttributes` in
-// `HtmlSanitizer.ts`), so `![x](javascript:...)` would otherwise pass unchecked.
-// `uriAttributes` is private in the library's typings; reach in until it is exposed.
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion
-const uriAttributes = (sanitizer as unknown as { uriAttributes: Record<string, boolean> }).uriAttributes;
-uriAttributes.src = true;
+// Only schemes a Markdown link or image can legitimately need. The library's default
+// scheme list includes `data:`, `file:` and `ftp:`, so the dangerous ones are explicitly
+// turned off here — this is what rejects `javascript:`, `data:`, `file:` and friends.
+// Relative hrefs such as `/user/name` carry no scheme and are unaffected.
+for (const scheme of ["data:", "file:", "ftp:", "m-files:", "pw:"] as const) {
+	sanitizer.schemaWhiteList[scheme] = false;
+}
 
 marked.use({
 	gfm: true,

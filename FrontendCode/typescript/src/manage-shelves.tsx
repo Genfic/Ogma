@@ -1,7 +1,7 @@
 import { Shelf } from "@g/ctconfig";
 import { DeleteApiShelves, GetApiShelves, PostApiShelves, PutApiShelves } from "@g/paths-public";
 import type { ShelfDto } from "@g/types-public";
-import { flattenStrings, responseErrorMessage } from "@h/error-helpers";
+import { flattenStrings, require200, responseErrorMessage } from "@h/error-helpers";
 import { component } from "@h/web-components";
 import { noShadowDOM } from "@solidjs/element";
 import { omit } from "es-toolkit";
@@ -45,11 +45,7 @@ const ManageShelves = (props: Props) => {
 	const headers = () => ({ RequestVerificationToken: props.csrf });
 
 	const [shelves] = createStore(async () => {
-		const res = await GetApiShelves(props.userName, 1);
-		if (res.ok) {
-			return res.data;
-		}
-		throw res.data;
+		return require200(await GetApiShelves(props.userName, 1));
 	}, []);
 
 	const [formData, setFormData] = createStore<ShelfModel>(EmptyShelf);

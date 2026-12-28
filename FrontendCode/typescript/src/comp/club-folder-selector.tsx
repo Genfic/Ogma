@@ -4,7 +4,7 @@ import {
 	PostApiFoldersAddStory as addStoryToFolder,
 } from "@g/paths-public";
 import type { GetFolderResult, GetJoinedClubsResponse } from "@g/types-public";
-import { responseErrorMessage } from "@h/error-helpers";
+import { require200, responseErrorMessage } from "@h/error-helpers";
 import { component } from "@h/web-components";
 import { noShadowDOM } from "@solidjs/element";
 import { type Component, createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
@@ -33,11 +33,7 @@ const ClubFolderSelector: Component<{ storyId: number; csrf: string }> = (props)
 		if (!club) {
 			return null;
 		}
-		const res = await getFolders(club.id);
-		if (!res.ok) {
-			throw new Error(res.statusText);
-		}
-		return res.data;
+		return require200(await getFolders(club.id));
 	});
 
 	const reset = () => {

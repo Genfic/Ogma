@@ -1,26 +1,17 @@
 import { GetAdminApiTelemetryGetTableInfo } from "@g/paths-internal";
-import { responseErrorMessage } from "@h/error-helpers";
+import { require200 } from "@h/error-helpers";
+import { formatBytes } from "@h/format-helpers";
 import { component } from "@h/web-components";
-import { convert } from "convert";
 import { orderBy } from "es-toolkit";
 import { type Component, createMemo, createSignal, createStore, For } from "solid-js";
 import css from "./table-info.css";
-
-const formatBytes = (bytes: number, decimals = 2) => {
-	return convert(bytes, "bytes").to("best").toString(decimals);
-};
 
 const TableInfo: Component = () => {
 	const [sortBy, setSortBy] = createSignal<"size" | "name">("size");
 	const [sortOrder, setSortOrder] = createSignal<"asc" | "desc">("desc");
 
 	const [tableInfo] = createStore(async () => {
-		const res = await GetAdminApiTelemetryGetTableInfo();
-		if (!res.ok) {
-			throw new Error(responseErrorMessage(res));
-		}
-
-		return Object.entries(res.data).map(([k, v]) => ({
+		return Object.entries(require200(await GetAdminApiTelemetryGetTableInfo())).map(([k, v]) => ({
 			name: k,
 			size: Number.parseInt(v, 10),
 		}));

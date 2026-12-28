@@ -1,13 +1,10 @@
 import type { InviteCodeDto } from "@g/types-public";
-import { toCurrentTimezone } from "@h/date-helpers";
-import { long } from "@h/tinytime-templates";
+import { formatLocalDate } from "@h/date-helpers";
 import type { JSX } from "@solidjs/web";
 import LucideClipboardCopy from "icon:lucide:clipboard-copy";
 import LucideLink from "icon:lucide:link";
 import LucideQrCode from "icon:lucide:qr-code";
 import { createSignal, Show } from "solid-js";
-
-const date = (dt: string | Date | null) => dt && long.render(toCurrentTimezone(new Date(dt)));
 
 const copyString = (str: string) => {
 	navigator.clipboard.writeText(str).then(
@@ -51,12 +48,13 @@ export const InviteCode = (props: InviteCodesProps) => {
 
 				<span class="desc">
 					Issued by <strong>{code().issuedByUserName ?? code().issuedByType}</strong> on{" "}
-					<strong>{date(code().issueDate)}</strong>
+					<strong>{formatLocalDate(code().issueDate)}</strong>
 				</span>
 
 				{code().usedByUserName && code().usedDate ? (
 					<span class="desc">
-						Redeemed by <strong>{code().usedByUserName}</strong> on <strong>{date(code().usedDate)}</strong>
+						Redeemed by <strong>{code().usedByUserName}</strong> on{" "}
+						<strong>{formatLocalDate(code().usedDate)}</strong>
 					</span>
 				) : null}
 			</div>

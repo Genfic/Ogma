@@ -1,7 +1,7 @@
 import { GetApiInviteCodes, PostApiInviteCodes } from "@g/paths-public";
 import type { InviteCodeDto } from "@g/types-public";
 import { $id } from "@h/dom";
-import { responseErrorMessage } from "@h/error-helpers";
+import { require200, responseErrorMessage } from "@h/error-helpers";
 import { renderIsland } from "@h/web-components";
 import { createStore, For } from "solid-js";
 import { DataBoundary } from "../comp/common/_data-boundary";
@@ -14,11 +14,7 @@ const max = Number.parseInt(parent.dataset.max ?? "0", 10);
 
 const InviteCodes = () => {
 	const [codes, setCodes] = createStore<InviteCodeDto[]>(async () => {
-		const res = await GetApiInviteCodes();
-		if (res.status !== 200) {
-			throw new Error(res.statusText);
-		}
-		return res.data;
+		return require200(await GetApiInviteCodes());
 	}, []);
 
 	const createCode = async () => {

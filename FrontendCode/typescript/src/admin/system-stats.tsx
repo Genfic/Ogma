@@ -1,8 +1,8 @@
 import { toCurrentTimezone } from "@h/date-helpers";
+import { formatBytes } from "@h/format-helpers";
 import { iso8601, long } from "@h/tinytime-templates";
 import { component } from "@h/web-components";
 import { noShadowDOM } from "@solidjs/element";
-import { convert } from "convert";
 import { createSignal, onCleanup, Show } from "solid-js";
 
 type MemoryUsageDto = {
@@ -24,8 +24,6 @@ type SystemResourceSnapshot = {
 
 const unavailable = "Unavailable on this platform";
 const unknown = "Unavailable";
-
-const formatBytes = (bytes: number) => convert(bytes, "bytes").to("best").toString(2);
 
 const formatPercentage = (percentage: number) => `${percentage.toFixed(1)}%`;
 

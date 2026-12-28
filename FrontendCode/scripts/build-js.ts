@@ -122,7 +122,10 @@ const compile = async (from: Glob, to: string, root: string) => {
 	return outputs.filter((ba) => ba.kind !== "sourcemap").reduce((a, b) => a + b.size, 0);
 };
 
-const sizeHistory = new SizeHistory("JS");
+// Dev and release artifacts differ by ~35 KB (Solid diagnostics, debug names, DEV-only
+// island validators, console calls) — track them under separate labels so deltas
+// compare like with like.
+const sizeHistory = new SizeHistory(values.release ? "JS-prod" : "JS-dev");
 
 const best = (size: number) => convert(size, "bytes").to("best").toString(3);
 

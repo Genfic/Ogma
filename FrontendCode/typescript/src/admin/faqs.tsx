@@ -1,7 +1,7 @@
 import { DeleteApiFaqs, GetApiFaqs, PostApiFaqs, PutApiFaqs } from "@g/paths-public";
 import type { FaqDto } from "@g/types-public";
 import { $id } from "@h/dom";
-import { responseErrorMessage } from "@h/error-helpers";
+import { require200, responseErrorMessage } from "@h/error-helpers";
 import { getFormData } from "@h/form-helpers";
 import { renderIsland } from "@h/web-components";
 import LucidePencil from "icon:lucide:pencil";
@@ -22,8 +22,7 @@ const headers = { RequestVerificationToken: parent.dataset.csrf ?? "" };
 
 const FAQ = () => {
 	const [faqs] = createStore(async () => {
-		const res = await GetApiFaqs();
-		return res.data;
+		return require200(await GetApiFaqs());
 	}, []);
 
 	const [form, setForm] = createStore<Faq>({ question: "", answer: "" });

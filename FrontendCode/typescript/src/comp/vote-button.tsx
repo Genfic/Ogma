@@ -1,5 +1,5 @@
 import { DeleteApiVotes as deleteVote, GetApiVotes as getVotes, PostApiVotes as postVote } from "@g/paths-public";
-import { responseErrorMessage } from "@h/error-helpers";
+import { require200 } from "@h/error-helpers";
 import { log } from "@h/logger";
 import { component } from "@h/web-components";
 import IcRoundStar from "icon:ic:round-star";
@@ -11,11 +11,7 @@ import css from "./vote-button.css";
 const VoteButton: Component<{ storyId: number; csrf: string }> = (props) => {
 	const [votes, setVotes] = createStore(
 		async () => {
-			const result = await getVotes(props.storyId);
-			if (result.ok) {
-				return result.data;
-			}
-			throw new Error(responseErrorMessage(result));
+			return require200(await getVotes(props.storyId));
 		},
 		{ didVote: false, count: 0 },
 	);

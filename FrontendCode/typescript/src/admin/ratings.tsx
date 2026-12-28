@@ -1,6 +1,6 @@
 import { DeleteApiRatings, GetApiRatings, PostApiRatings, PutApiRatings } from "@g/paths-public";
 import { $id } from "@h/dom";
-import { responseErrorMessage } from "@h/error-helpers";
+import { require200, responseErrorMessage } from "@h/error-helpers";
 import { expose } from "@h/expose";
 import { getFormData } from "@h/form-helpers";
 import { checkboxBool, strippedHexColor } from "@h/valibot-schemas";
@@ -37,8 +37,7 @@ const EmptyRating = {
 
 const Ratings = () => {
 	const [ratings] = createStore(async () => {
-		const res = await GetApiRatings();
-		return res.data;
+		return require200(await GetApiRatings());
 	}, []);
 
 	expose({ ratings: () => snapshot(ratings) });

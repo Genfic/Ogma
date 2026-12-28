@@ -1,7 +1,7 @@
 import { DeleteApiQuotes, GetAllQuotes, PostApiQuotes, PostApiQuotesJson, PutApiQuotes } from "@g/paths-public";
 import type { FullQuoteDto } from "@g/types-public";
 import { $id } from "@h/dom";
-import { responseErrorMessage } from "@h/error-helpers";
+import { require200, responseErrorMessage } from "@h/error-helpers";
 import { getFormData } from "@h/form-helpers";
 import { makeEmpty } from "@h/type-helpers";
 import { renderIsland } from "@h/web-components";
@@ -33,8 +33,7 @@ const Quotes = () => {
 	const [dialogRef, setDialogRef] = createSignal<DialogApi>();
 
 	const [quotes, setQuotes] = createStore(async () => {
-		const res = await GetAllQuotes(headers);
-		return res.data;
+		return require200(await GetAllQuotes(headers));
 	}, []);
 
 	const filteredQuotes = () =>

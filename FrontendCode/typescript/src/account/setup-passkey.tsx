@@ -4,7 +4,7 @@ import {
 	GetApiPasskeysOptions as getOptions,
 	PostApiPasskeysRegister as setPasskey,
 } from "@g/paths-public";
-import { attempt, attemptAsync, responseErrorMessage } from "@h/error-helpers";
+import { attempt, attemptAsync, require200, responseErrorMessage } from "@h/error-helpers";
 import { log } from "@h/logger";
 import { iso8601 } from "@h/tinytime-templates";
 import { component } from "@h/web-components";
@@ -25,11 +25,7 @@ const SetupPasskey: Component<{ csrf: string }> = (props) => {
 	const headers = () => ({ RequestVerificationToken: props.csrf });
 
 	const [passkeys, setPasskeys] = createStore(async () => {
-		const res = await listPasskeys();
-		if (!res.ok) {
-			throw new Error(responseErrorMessage(res));
-		}
-		return res.data;
+		return require200(await listPasskeys());
 	}, []);
 
 	const [loading, setLoading] = createSignal(false);

@@ -4,6 +4,23 @@ export type AttemptResult<T, E = Error> = { success: true; value: T } | { succes
 
 type FailableResponse = { data: unknown; statusText: string };
 
+/** The 200-status member of a typed response union. */
+type Ok200<T> = Extract<T, { status: 200 }>;
+
+/**
+ * Unwraps the body of a typed API response, throwing a human-readable error for
+ * any non-200 response. Collapses the per-fetcher `if (res.status !== 200) throw …`
+ * boilerplate.
+ */
+export const require200 = <T extends { status: number; statusText: string; data: unknown }>(
+	res: T,
+): Ok200<T>["data"] => {
+	if (res.status !== 200) {
+		throw new Error(responseErrorMessage(res));
+	}
+	return res.data;
+};
+
 /**
  * Builds an error message from a failed API response. Handles 400 responses that carry
  * an {@link HttpValidationProblemDetails} body (RFC 7807), plain strings, and empty bodies.

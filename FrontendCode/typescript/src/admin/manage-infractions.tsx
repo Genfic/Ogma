@@ -1,7 +1,7 @@
 import { DeleteAdminApiInfractions, GetAdminApiUserInfractions } from "@g/paths-internal";
 import type { GetUserInfractionsInfractionDetails } from "@g/types-internal";
 import { toCurrentTimezone } from "@h/date-helpers";
-import { responseErrorMessage } from "@h/error-helpers";
+import { require200, responseErrorMessage } from "@h/error-helpers";
 import { EU, iso8601 } from "@h/tinytime-templates";
 import { component } from "@h/web-components";
 import { noShadowDOM } from "@solidjs/element";
@@ -18,11 +18,7 @@ const ManageInfractions = (props: { userId: number; csrf: string }) => {
 
 	const [infractionsResource] = createStore<GetUserInfractionsInfractionDetails>(
 		async () => {
-			const res = await GetAdminApiUserInfractions(props.userId, headers());
-			if (res.status !== 200) {
-				throw new Error(responseErrorMessage(res));
-			}
-			return res.data;
+			return require200(await GetAdminApiUserInfractions(props.userId, headers()));
 		},
 		{ userId: untrack(() => props.userId), infractions: [], infractionTypes: [] },
 	);

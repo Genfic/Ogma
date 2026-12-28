@@ -5,6 +5,7 @@ import {
 } from "@g/paths-public";
 import { toCurrentTimezone } from "@h/date-helpers";
 import { $id } from "@h/dom";
+import { require200 } from "@h/error-helpers";
 import { long } from "@h/tinytime-templates";
 import { renderIsland } from "@h/web-components";
 import LucideTrash2 from "icon:lucide:trash-2";
@@ -15,11 +16,7 @@ const parent = $id("notifications");
 
 const Notifications = () => {
 	const [notifications, setNotifications] = createStore(async () => {
-		const res = await getNotifications();
-		if (!res.ok) {
-			throw new Error(res.statusText);
-		}
-		return res.data;
+		return require200(await getNotifications());
 	}, []);
 	const csrf = parent.dataset.csrf ?? "";
 

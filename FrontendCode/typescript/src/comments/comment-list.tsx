@@ -1,6 +1,6 @@
 import { GetApiComments, GetApiCommentsLocate } from "@g/paths-public";
 import type { CommentDto } from "@g/types-public";
-import { responseErrorMessage } from "@h/error-helpers";
+import { require200, responseErrorMessage } from "@h/error-helpers";
 import {
 	type Component,
 	createEffect,
@@ -32,14 +32,12 @@ export const CommentList: Component<Props> = (props) => {
 
 	const [commentsData] = createStore(
 		async () => {
-			const res = await GetApiComments(props.id, currentPage());
 			// Status check, not `ok`: the 304 member also has ok === "true" with data undefined
-			if (res.status !== 200) {
-				throw new Error(responseErrorMessage(res));
-			}
+			const res = await GetApiComments(props.id, currentPage());
+			const data = require200(res);
 			// A derive may only read state it fetches through; the username from the
 			// response headers lands in the store and the effect below mirrors it out
-			return { ...res.data, username: res.headers.get("X-Username") };
+			return { ...data, username: res.headers.get("X-Username") };
 		},
 		{ elements: [], total: 0, perPage: 0, pages: 0, page: 1, username: null },
 	);

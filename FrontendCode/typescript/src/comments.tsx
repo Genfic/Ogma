@@ -1,6 +1,6 @@
 import { Comment } from "@g/ctconfig";
 import { GetApiCommentsThread, GetApiPowIssue, PostApiComments, PostApiCommentsThreadLock } from "@g/paths-public";
-import { responseErrorMessage } from "@h/error-helpers";
+import { require200, responseErrorMessage } from "@h/error-helpers";
 import { minePow, type PowResult } from "@h/pow";
 import { component } from "@h/web-components";
 import { createVisibilityObserver } from "@solid-primitives/intersection-observer";
@@ -60,13 +60,7 @@ const pre = article(adj);
 const maxCommentLength = Comment.MaxBodyLength;
 // const minCommentLength = Comment.MinBodyLength;
 
-const getPow = async () => {
-	const res = await GetApiPowIssue();
-	if (!res.ok) {
-		throw new Error(responseErrorMessage(res));
-	}
-	return res.data;
-};
+const getPow = async () => require200(await GetApiPowIssue());
 
 const Comments = (props: Props) => {
 	noShadowDOM();
@@ -78,13 +72,10 @@ const Comments = (props: Props) => {
 
 	const [threadData] = createStore(
 		async () => {
-			// Status check, not `ok`: the 304 member also has ok === "true" with data undefined
 			const res = await GetApiCommentsThread(props.threadId);
-			if (res.status !== 200) {
-				throw new Error(responseErrorMessage(res));
-			}
+			const data = require200(res);
 			const isStaff = res.headers.get("X-IsStaff")?.toLowerCase() === "true";
-			return { ...res.data, isStaff };
+			return { ...data, isStaff };
 		},
 		{
 			perPage: 10,

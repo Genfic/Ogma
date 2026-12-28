@@ -1,6 +1,7 @@
 import { DeleteApiRoles, GetApiRoles, PostApiRoles, PutApiRoles } from "@g/paths-public";
 import type { RoleDto } from "@g/types-public";
 import { $id } from "@h/dom";
+import { require200 } from "@h/error-helpers";
 import { getFormData } from "@h/form-helpers";
 import { checkboxBool, strippedHexColor } from "@h/valibot-schemas";
 import { renderIsland } from "@h/web-components";
@@ -36,8 +37,10 @@ const Roles = () => {
 	const [form, setForm] = createStore<Role>(EmptyRole);
 
 	const [roles] = createStore(async () => {
-		const res = await GetApiRoles();
-		return res.data.map((r) => ({ ...r, color: r.color ? `#${r.color.replace("#", "")}` : "" }));
+		return require200(await GetApiRoles()).map((r) => ({
+			...r,
+			color: r.color ? `#${r.color.replace("#", "")}` : "",
+		}));
 	}, []);
 
 	const createRole = async (e: SubmitEvent) => {

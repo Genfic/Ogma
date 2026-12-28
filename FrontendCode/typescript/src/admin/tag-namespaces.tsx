@@ -7,7 +7,7 @@ import {
 } from "@g/paths-public";
 import type { TagNamespaceDto } from "@g/types-public";
 import { $id } from "@h/dom";
-import { errorDetail, responseErrorMessage } from "@h/error-helpers";
+import { errorDetail, require200, responseErrorMessage } from "@h/error-helpers";
 import { getFormData } from "@h/form-helpers";
 import { strippedHexColor } from "@h/valibot-schemas";
 import { renderIsland } from "@h/web-components";
@@ -55,11 +55,10 @@ const emptyNamespace = (): FormNamespace => ({
 
 const TagNamespaces = () => {
 	const [namespaces] = createStore(async () => {
-		const res = await GetApiTagnamespaces();
-		if (res.status !== 200) {
-			throw new Error(res.statusText);
-		}
-		return res.data.map((ns) => ({ ...ns, color: ns.color === null ? null : `#${ns.color}` }));
+		return require200(await GetApiTagnamespaces()).map((ns) => ({
+			...ns,
+			color: ns.color === null ? null : `#${ns.color}`,
+		}));
 	}, []);
 
 	const [form, setForm] = createStore<FormNamespace>(emptyNamespace());

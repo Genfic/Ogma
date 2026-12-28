@@ -9,7 +9,7 @@ import {
 } from "@g/paths-public";
 import type { TagDto } from "@g/types-public";
 import { $id, $target } from "@h/dom";
-import { responseErrorMessage } from "@h/error-helpers";
+import { require200, responseErrorMessage } from "@h/error-helpers";
 import { getFormData } from "@h/form-helpers";
 import { renderIsland } from "@h/web-components";
 import { compact, sortBy } from "es-toolkit";
@@ -48,16 +48,11 @@ const EmptyTag = {
 
 const Tags = () => {
 	const [namespaces] = createStore(async () => {
-		const res = await GetTagNamespaces();
-		return res.data;
+		return require200(await GetTagNamespaces());
 	}, []);
 
 	const [tags] = createStore(async () => {
-		const res = await GetApiTagsAll();
-		if (res.status !== 200) {
-			throw new Error(responseErrorMessage(res));
-		}
-		return sortBy(res.data, ["namespaceName", "name"]);
+		return sortBy(require200(await GetApiTagsAll()), ["namespaceName", "name"]);
 	}, []);
 
 	const [form, setForm] = createStore<FormTag>(EmptyTag);

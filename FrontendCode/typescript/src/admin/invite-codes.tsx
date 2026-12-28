@@ -1,7 +1,7 @@
 import { DeleteApiInviteCodes, GetApiInviteCodesPaginated, PostApiInviteCodesNoLimit } from "@g/paths-public";
 import type { InviteCodeDto } from "@g/types-public";
 import { $id } from "@h/dom";
-import { responseErrorMessage } from "@h/error-helpers";
+import { require200, responseErrorMessage } from "@h/error-helpers";
 import { renderIsland } from "@h/web-components";
 import LucideTrash2 from "icon:lucide:trash-2";
 import { createMemo, createSignal, createStore, For, isPending, Show } from "solid-js";
@@ -39,11 +39,7 @@ const InviteCodes = () => {
 	// The store holds the current page; `page` is tracked, so incrementing refetches.
 	// `noMore` replaces the old fetcher side effect that flipped `isAnyMore` on a short page.
 	const [codes, setCodes] = createStore<InviteCodeDto[]>(async () => {
-		const res = await GetApiInviteCodesPaginated(page(), perPage);
-		if (res.status !== 200) {
-			throw new Error(responseErrorMessage(res));
-		}
-		return res.data;
+		return require200(await GetApiInviteCodesPaginated(page(), perPage));
 	}, []);
 	const noMore = createMemo(() => codes.length < perPage);
 
