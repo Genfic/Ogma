@@ -1,6 +1,5 @@
 // oxlint-disable import/no-unassigned-import
 import "solid-js";
-import "solid-labels";
 import { Prettify } from "@t/utils";
 import { IconProps } from "../src/comp/common/Icon";
 import { QrCodeProps } from "../src/comp/qr-code";

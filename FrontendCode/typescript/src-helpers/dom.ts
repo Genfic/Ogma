@@ -41,27 +41,27 @@ function $id<TElement extends HTMLElement>(id: string, noThrow?: boolean): TElem
 	const el = document.getElementById(id);
 
 	if (noThrow) {
-		return el as unknown as TElement | null;
+		return el as TElement | null;
 	}
 	if (!el) {
 		throw new Error(`Element not found: ${id}`);
 	}
-	return el as unknown as TElement;
+	return el as TElement;
 }
 
 function $target<TElement extends HTMLElement>(event: Event): TElement;
 function $target<TElement extends HTMLElement>(event: Event, noThrow: false): TElement;
 function $target<TElement extends HTMLElement>(event: Event, noThrow: true): TElement | null;
 function $target<TElement extends HTMLElement>(event: Event, noThrow?: boolean): TElement | null {
-	const t = event.target as HTMLElement;
+	const t = event.target instanceof HTMLElement ? event.target : null;
 
 	if (noThrow) {
-		return t as unknown as TElement | null;
+		return t as TElement | null;
 	}
 	if (!t) {
 		throw new Error();
 	}
-	return t as unknown as TElement;
+	return t as TElement;
 }
 
 export { $id, $query, $queryAll, $target };

@@ -1,4 +1,5 @@
 import { $query } from "@h/dom";
+import { errorDetail } from "@h/error-helpers";
 import { renderIsland } from "@h/web-components";
 import LucideTrash2 from "icon:lucide:trash-2";
 
@@ -68,7 +69,7 @@ const newRow = (idx: number, role = "", name = "", link = "") => {
 		row,
 		(err) => (
 			<td colspan={4} style={{ color: "var(--foreground-75, #333)" }}>
-				⚠ This credits row crashed: {err() instanceof Error ? (err() as Error).message : String(err())}
+				⚠ This credits row crashed: {errorDetail(err)}
 			</td>
 		),
 	);

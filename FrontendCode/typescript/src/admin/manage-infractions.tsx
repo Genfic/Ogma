@@ -5,7 +5,7 @@ import { responseErrorMessage } from "@h/error-helpers";
 import { EU, iso8601 } from "@h/tinytime-templates";
 import { component } from "@h/web-components";
 import { noShadowDOM } from "@solidjs/element";
-import { createStore, For, refresh } from "solid-js";
+import { createMemo, createSignal, createStore, For, refresh, untrack } from "solid-js";
 import { ManageInfraction, type ManageInfractionApi } from "./components/manage-infraction-component";
 
 const date = (dt: Date) => iso8601.render(dt);
@@ -14,30 +14,29 @@ const dateEu = (dt: Date) => EU.render(toCurrentTimezone(dt));
 const ManageInfractions = (props: { userId: number; csrf: string }) => {
 	noShadowDOM();
 
-	const headers = { RequestVerificationToken: props.csrf ?? "" };
+	const headers = () => ({ RequestVerificationToken: props.csrf ?? "" });
 
 	const [infractionsResource] = createStore<GetUserInfractionsInfractionDetails>(
 		async () => {
-			const res = await GetAdminApiUserInfractions(props.userId, headers);
+			const res = await GetAdminApiUserInfractions(props.userId, headers());
 			if (res.status !== 200) {
 				throw new Error(responseErrorMessage(res));
 			}
 			return res.data;
 		},
-		{ userId: props.userId, infractions: [], infractionTypes: [] },
+		{ userId: untrack(() => props.userId), infractions: [], infractionTypes: [] },
 	);
 
-	const infractions = infractionsResource;
-	const userInfractions = $memo(infractions.infractions ?? []);
+	const userInfractions = createMemo(() => infractionsResource.infractions ?? []);
 
-	const infractionPopupRef = $signal<ManageInfractionApi>();
+	const [infractionPopupRef, setInfractionPopupRef] = createSignal<ManageInfractionApi>();
 
 	const removeInfraction = async (id: number) => {
 		if (!window.confirm(`Are you sure you want to remove infraction #${id}?`)) {
 			return;
 		}
 
-		const res = await DeleteAdminApiInfractions(id, headers);
+		const res = await DeleteAdminApiInfractions(id, headers());
 
 		if (!res.ok) {
 			throw new Error(responseErrorMessage(res));
@@ -47,7 +46,7 @@ const ManageInfractions = (props: { userId: number; csrf: string }) => {
 	};
 
 	const addInfraction = () => {
-		infractionPopupRef?.open();
+		infractionPopupRef()?.open();
 	};
 
 	return (
@@ -56,7 +55,7 @@ const ManageInfractions = (props: { userId: number; csrf: string }) => {
 				Create new infraction
 			</button>
 
-			<For each={userInfractions}>
+			<For each={userInfractions()}>
 				{(infra) => {
 					const isDone = infra.activeUntil < new Date() || infra.removedAt;
 					return (
@@ -90,9 +89,9 @@ const ManageInfractions = (props: { userId: number; csrf: string }) => {
 			</For>
 
 			<ManageInfraction
-				ref={$set(infractionPopupRef)}
+				ref={setInfractionPopupRef}
 				csrf={props.csrf}
-				types={infractions?.infractionTypes ?? []}
+				types={infractionsResource?.infractionTypes ?? []}
 				userId={props.userId}
 				onSuccess={() => void refresh(infractionsResource)}
 			/>

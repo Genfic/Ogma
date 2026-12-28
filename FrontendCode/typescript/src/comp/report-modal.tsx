@@ -3,12 +3,18 @@ import { PostApiReports as postReport } from "@g/paths-public";
 import type { ReportableContentType } from "@g/types-public";
 import { component } from "@h/web-components";
 import { type ComponentType, noShadowDOM } from "@solidjs/element";
-import { onSettled } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
 import { Dialog, type DialogApi } from "./common/_dialog";
 
 export type ReportModalElement = HTMLElement & {
 	createNew: (id: number | string, type: ReportableContentType) => void;
 };
+
+declare global {
+	interface HTMLElementTagNameMap {
+		"report-modal": ReportModalElement;
+	}
+}
 
 const ReportModal: ComponentType<{
 	openSelector?: string | undefined;
@@ -23,11 +29,11 @@ const ReportModal: ComponentType<{
 		max: Report.MaxReasonLength,
 	};
 
-	let dialogRef = $signal<DialogApi>();
-	let reason = $signal("");
-	let success = $signal<boolean | null>(null);
-	let itemId = $signal(props.itemId);
-	let itemType = $signal(props.itemType);
+	const [dialogRef, setDialogRef] = createSignal<DialogApi>();
+	const [reason, setReason] = createSignal("");
+	const [success, setSuccess] = createSignal<boolean | null>(null);
+	const [itemId, setItemId] = createSignal(() => props.itemId);
+	const [itemType, setItemType] = createSignal(() => props.itemType);
 
 	onSettled(() => {
 		if (props.openSelector) {
@@ -43,20 +49,20 @@ const ReportModal: ComponentType<{
 	});
 
 	const show = () => {
-		dialogRef?.open();
+		dialogRef()?.open();
 	};
 
 	const createNew = (id: number, type: ReportableContentType) => {
-		itemId = id;
-		itemType = type;
-		dialogRef?.open();
+		setItemId(id);
+		setItemType(type);
+		dialogRef()?.open();
 	};
 
-	const validate = () => reason && reason.length >= rules.min && reason.length <= rules.max;
-	const chars = () => reason.length;
+	const validate = () => reason() && reason().length >= rules.min && reason().length <= rules.max;
+	const chars = () => reason().length;
 
 	const message = () => {
-		switch (success) {
+		switch (success()) {
 			case true:
 				return { msg: "Report delivered!", cls: "green" };
 			case false:
@@ -74,23 +80,19 @@ const ReportModal: ComponentType<{
 
 		const res = await postReport(
 			{
-				itemId: String(itemId),
-				reason: reason,
-				itemType: itemType,
+				itemId: String(itemId()),
+				reason: reason(),
+				itemType: itemType(),
 			},
 			{
 				RequestVerificationToken: props.csrf,
 			},
 		);
-		success = res.ok;
-	};
-
-	const updateText = (e: InputEvent) => {
-		reason = (e.currentTarget as HTMLTextAreaElement).value;
+		setSuccess(res.ok);
 	};
 
 	return (
-		<Dialog ref={(e) => (dialogRef = e)} header={<span>Report</span>}>
+		<Dialog ref={setDialogRef} header={<span>Report</span>}>
 			<form class="form" onSubmit={submit}>
 				<div class="o-form-group">
 					<label for="reason">Reason</label>
@@ -102,7 +104,7 @@ const ReportModal: ComponentType<{
 						rows="5"
 						minlength={rules.min}
 						maxlength={rules.max}
-						onInput={updateText}
+						onInput={(e) => setReason(e.currentTarget.value)}
 					/>
 
 					<div class={["counter", { invalid: !validate() }]}>
@@ -132,6 +134,9 @@ component(
 		openSelector: undefined,
 		csrf: "",
 		itemId: 0,
+		// Placeholder so the dev validator flags a missing `itemType` attribute
+		// (the value is always supplied imperatively via `createNew`).
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion
 		itemType: "" as ReportableContentType,
 	},
 	ReportModal,

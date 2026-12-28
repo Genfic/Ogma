@@ -1,9 +1,10 @@
 import { customElement } from "@solidjs/element";
 import type { JSX } from "@solidjs/web";
-import { Errored, render } from "@solidjs/web";
+import { render } from "@solidjs/web";
 import type { FunctionComponent } from "component-register";
-import { createUniqueId } from "solid-js";
+import { createUniqueId, Errored } from "solid-js";
 import { Styled } from "../src/comp/common/_styled";
+import { errorDetail } from "./error-helpers";
 
 type HTMLAttributeNames = keyof HTMLElement;
 
@@ -73,6 +74,8 @@ export const component = <T extends NoHTMLAttributeKeys<T>>(
 	// A crash inside any island's reactive scope halts the whole page's reactivity
 	// (the scheduler's halt flag is global), so every element gets a boundary.
 	const bounded: FunctionComponent<T> = (props, options) => (
+		// component-register's FunctionComponent return type is `unknown`
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion
 		<Errored fallback={(err) => crashFallback(name, err)}>{comp(props, options) as JSX.Element}</Errored>
 	);
 
@@ -81,7 +84,7 @@ export const component = <T extends NoHTMLAttributeKeys<T>>(
 
 const crashFallback = (tag: string, err: () => unknown) => {
 	console.error(`<${tag}> crashed:`, err());
-	const detail = err() instanceof Error ? (err() as Error).message : String(err());
+	const detail = errorDetail(err);
 	return (
 		<div
 			style={{

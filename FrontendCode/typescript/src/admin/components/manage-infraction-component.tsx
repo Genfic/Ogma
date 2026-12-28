@@ -8,6 +8,12 @@ export interface ManageInfractionApi {
 	open: () => void;
 }
 
+// `satisfies` keeps this list in sync with the generated union.
+const INFRACTION_TYPES = ["Ban", "Mute", "Note", "Warning"] as const satisfies readonly InfractionType[];
+
+const isInfractionType = (value: string): value is InfractionType =>
+	(INFRACTION_TYPES as readonly string[]).includes(value);
+
 interface ManageInfractionProps {
 	csrf: string;
 	userId: number;
@@ -21,7 +27,7 @@ export const ManageInfraction: Component<ManageInfractionProps> = (props) => {
 	const [date, setDate] = createSignal<string | null>(null);
 	const [reason, setReason] = createSignal<string | null>(null);
 
-	const dialogRef = $signal<DialogApi>();
+	const [dialogRef, setDialogRef] = createSignal<DialogApi>();
 
 	const create = async (e: SubmitEvent) => {
 		e.preventDefault();
@@ -52,7 +58,7 @@ export const ManageInfraction: Component<ManageInfractionProps> = (props) => {
 			},
 		);
 
-		dialogRef?.close();
+		dialogRef()?.close();
 		setType(null);
 		setDate(null);
 		setReason(null);
@@ -67,20 +73,25 @@ export const ManageInfraction: Component<ManageInfractionProps> = (props) => {
 	onSettled(() => {
 		props.ref?.({
 			open: () => {
-				dialogRef?.open();
+				dialogRef()?.open();
 			},
 		});
 	});
 
 	return (
-		<Dialog ref={$set(dialogRef)} header={<strong>Create infraction</strong>}>
+		<Dialog ref={setDialogRef} header={<strong>Create infraction</strong>}>
 			<form class="form" onSubmit={create}>
 				<div class="o-form-group">
 					<label for="type">Infraction type</label>
 					<select
 						id="type"
 						value={type() ?? ""}
-						onInput={(e) => setType(e.currentTarget.value as InfractionType)}
+						onInput={(e) => {
+							const value = e.currentTarget.value;
+							if (isInfractionType(value)) {
+								setType(value);
+							}
+						}}
 						required
 					>
 						<option value="" disabled selected>

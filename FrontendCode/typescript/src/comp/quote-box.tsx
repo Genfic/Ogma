@@ -6,11 +6,11 @@ import type { ComponentType } from "@solidjs/element";
 import type { Empty } from "@t/utils";
 import LucideClock from "icon:lucide:clock";
 import LucideRefreshCw from "icon:lucide:refresh-cw";
-import { createStore, createEffect, createSignal, refresh, untrack, Show } from "solid-js";
+import { createEffect, createSignal, createStore, refresh, Show, untrack } from "solid-js";
 import css from "./quote-box.css";
 
 const QuoteBox: ComponentType<Empty> = (_) => {
-	let canFetch = $signal(true);
+	const [canFetch, setCanFetch] = createSignal(true);
 	const [getQuoteFromStore, setQuoteInStore] = makePersisted(createSignal<QuoteDto | null>(null), {
 		name: "quote",
 		storage: localStorage,
@@ -22,7 +22,7 @@ const QuoteBox: ComponentType<Empty> = (_) => {
 			// a storage change must not refetch (and a derive may only read state it fetches through).
 			const stored = untrack(getQuoteFromStore);
 
-			if (!canFetch) {
+			if (!canFetch()) {
 				if (stored) {
 					return stored;
 				}
@@ -37,9 +37,9 @@ const QuoteBox: ComponentType<Empty> = (_) => {
 
 			if (response.status === 429) {
 				const nextFetchTime = Number.parseInt(response.headers.get("Retry-After") ?? "0", 10) * 1000;
-				canFetch = false;
+				setCanFetch(false);
 				window.setTimeout(() => {
-					canFetch = true;
+					setCanFetch(true);
 				}, nextFetchTime);
 				if (stored) {
 					return stored;
@@ -61,10 +61,10 @@ const QuoteBox: ComponentType<Empty> = (_) => {
 		},
 	);
 
-	return () => (
+	return (
 		<div id="quote" class="quote active-border">
 			<button type="button" class="refresh" onClick={() => void refresh(quote)} title="Get new quote">
-				{canFetch ? <LucideRefreshCw /> : <LucideClock />}
+				{canFetch() ? <LucideRefreshCw /> : <LucideClock />}
 			</button>
 			<Show when={quote.body} fallback={<span>Loading the quote...</span>}>
 				<>

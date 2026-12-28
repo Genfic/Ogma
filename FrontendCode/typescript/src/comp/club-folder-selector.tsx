@@ -1,27 +1,27 @@
 import {
-	PostApiFoldersAddStory as addStoryToFolder,
-	GetApiFolders as getFolders,
 	GetApiClubsUser as getUserClubs,
+	GetApiFolders as getFolders,
+	PostApiFoldersAddStory as addStoryToFolder,
 } from "@g/paths-public";
 import type { GetFolderResult, GetJoinedClubsResponse } from "@g/types-public";
 import { responseErrorMessage } from "@h/error-helpers";
 import { component } from "@h/web-components";
 import { type ComponentType, noShadowDOM } from "@solidjs/element";
-import { createMemo, Errored, For, Loading, Show } from "solid-js";
+import { createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
 import { Dialog, type DialogApi } from "./common/_dialog";
 
 const ClubFolderSelector: ComponentType<{ storyId: number; csrf: string }> = (props) => {
 	noShadowDOM();
 
-	let isOpen = $signal(false);
-	let selectedClub = $signal<GetJoinedClubsResponse | null>(null);
-	let status = $signal({ message: "", success: false });
-	let selectedFolder = $signal<GetFolderResult | null>(null);
-	let dialogRef = $signal<DialogApi>();
+	const [isOpen, setIsOpen] = createSignal(false);
+	const [selectedClub, setSelectedClub] = createSignal<GetJoinedClubsResponse | null>(null);
+	const [status, setStatus] = createSignal({ message: "", success: false });
+	const [selectedFolder, setSelectedFolder] = createSignal<GetFolderResult | null>(null);
+	const [dialogRef, setDialogRef] = createSignal<DialogApi>();
 
 	// Both derives return null while their gate is closed; opening refetches naturally
 	const clubs = createMemo(async () => {
-		if (!isOpen) {
+		if (!isOpen()) {
 			return null;
 		}
 		const res = await getUserClubs();
@@ -29,7 +29,7 @@ const ClubFolderSelector: ComponentType<{ storyId: number; csrf: string }> = (pr
 	});
 
 	const folders = createMemo(async () => {
-		const club = selectedClub;
+		const club = selectedClub();
 		if (!club) {
 			return null;
 		}
@@ -41,29 +41,29 @@ const ClubFolderSelector: ComponentType<{ storyId: number; csrf: string }> = (pr
 	});
 
 	const reset = () => {
-		selectedClub = null;
-		selectedFolder = null;
-		status = { message: "", success: false };
+		setSelectedClub(null);
+		setSelectedFolder(null);
+		setStatus({ message: "", success: false });
 	};
 
 	const open = () => {
-		isOpen = true;
-		dialogRef?.open();
+		setIsOpen(true);
+		dialogRef()?.open();
 	};
 
 	const setClub = (club: GetJoinedClubsResponse | null) => {
-		selectedClub = club;
-		selectedFolder = null;
+		setSelectedClub(club);
+		setSelectedFolder(null);
 	};
 
 	const add = async () => {
-		const folder = selectedFolder;
+		const folder = selectedFolder();
 
 		if (!folder) {
-			status = {
+			setStatus({
 				message: "You must select a folder!",
 				success: false,
-			};
+			});
 			return;
 		}
 
@@ -78,22 +78,22 @@ const ClubFolderSelector: ComponentType<{ storyId: number; csrf: string }> = (pr
 		);
 
 		if (!response.ok) {
-			status = {
+			setStatus({
 				message: responseErrorMessage(response),
 				success: false,
-			};
+			});
 			return;
 		}
 
-		status = {
+		setStatus({
 			message: "Successfully added",
 			success: true,
-		};
+		});
 	};
 
 	const selectedClubView = () => (
 		<>
-			<div class={`msg ${status.success ? "success" : "error"}`}>{status.message}</div>
+			<div class={["msg", { success: status().success, error: !status().success }]}>{status().message}</div>
 
 			<div class="folders">
 				<Loading fallback={<div>Loading folders...</div>}>
@@ -107,10 +107,10 @@ const ClubFolderSelector: ComponentType<{ storyId: number; csrf: string }> = (pr
 											"folder",
 											{
 												locked: !folder.canAdd,
-												active: selectedFolder?.id === folder.id,
+												active: selectedFolder()?.id === folder.id,
 											},
 										]}
-										onClick={() => (selectedFolder = folder)}
+										onClick={() => setSelectedFolder(folder)}
 									>
 										{folder.name}
 									</button>
@@ -146,7 +146,7 @@ const ClubFolderSelector: ComponentType<{ storyId: number; csrf: string }> = (pr
 	);
 
 	const selectedView = () => {
-		const club = selectedClub;
+		const club = selectedClub();
 
 		if (!club) {
 			return {
@@ -172,12 +172,7 @@ const ClubFolderSelector: ComponentType<{ storyId: number; csrf: string }> = (pr
 				Add to folder
 			</button>
 
-			<Dialog
-				ref={(e) => (dialogRef = e)}
-				onClose={reset}
-				header={selectedView().head}
-				classes={["club-folder-selector"]}
-			>
+			<Dialog ref={setDialogRef} onClose={reset} header={selectedView().head} classes={["club-folder-selector"]}>
 				<div class="content">{selectedView().view()}</div>
 			</Dialog>
 		</>

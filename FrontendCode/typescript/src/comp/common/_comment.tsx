@@ -1,4 +1,4 @@
-import type { Component } from "solid-js";
+import { Component, createMemo } from "solid-js";
 
 interface CommentProps {
 	text: string;
@@ -11,5 +11,6 @@ interface CommentProps {
  * @returns A Comment DOM node.
  */
 export const Comment: Component<CommentProps> = (props) => {
-	return document.createComment(props.text);
+	const text = createMemo(() => props.text);
+	return document.createComment(text());
 };

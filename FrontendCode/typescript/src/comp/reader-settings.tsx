@@ -4,8 +4,7 @@ import { component } from "@h/web-components";
 import { cookieStorage, makePersisted } from "@solid-primitives/storage";
 import { type ComponentType, noShadowDOM } from "@solidjs/element";
 import LucideSettings from "icon:lucide:settings";
-import { createEffect, createUniqueId } from "solid-js";
-import { createStore } from "solid-js";
+import { createEffect, createSignal, createStore, createUniqueId } from "solid-js";
 import { Dialog, type DialogApi } from "./common/_dialog";
 import { InputToggle } from "./common/_input-toggle";
 import css from "./reader-settings.css";
@@ -48,7 +47,7 @@ const ReaderSettings: ComponentType<never> = () => {
 	const uid = createUniqueId();
 	const $id = (id: string) => `${uid}-${id}`;
 
-	const dialog = $signal<DialogApi>();
+	const [dialog, setDialog] = createSignal<DialogApi>();
 	const [getStore, setStore] = makePersisted(createStore({ ...defaults }), {
 		name: "reader-settings",
 		storage: cookieStorage,
@@ -94,10 +93,15 @@ const ReaderSettings: ComponentType<never> = () => {
 
 	return (
 		<>
-			<button type="button" class="settings-button" title="Change reader settings" onClick={() => dialog?.open()}>
+			<button
+				type="button"
+				class="settings-button"
+				title="Change reader settings"
+				onClick={() => dialog()?.open()}
+			>
 				<LucideSettings />
 			</button>
-			<Dialog ref={$set(dialog)}>
+			<Dialog ref={setDialog}>
 				<InputToggle
 					label="justify"
 					value={getStore["--align"] === "justify"}

@@ -9,14 +9,13 @@ import {
 } from "@g/paths-public";
 import type { TagDto } from "@g/types-public";
 import { $id, $target } from "@h/dom";
-import { responseErrorMessage } from "@h/error-helpers";
+import { errorDetail, responseErrorMessage } from "@h/error-helpers";
 import { getFormData } from "@h/form-helpers";
 import { renderIsland } from "@h/web-components";
-import clsx from "clsx";
 import { compact, sortBy } from "es-toolkit";
 import LucidePencil from "icon:lucide:pencil";
 import LucideTrash2 from "icon:lucide:trash2";
-import { createStore, createSignal, Errored, For, Loading, refresh, Show } from "solid-js";
+import { createSignal, createStore, Errored, For, Loading, refresh, Show } from "solid-js";
 import * as v from "valibot";
 import { StyledElement } from "../comp/common/_styled";
 import styles from "./tags.css";
@@ -62,7 +61,7 @@ const Tags = () => {
 
 	const [form, setForm] = createStore<FormTag>(EmptyTag);
 	const [bulk, setBulk] = createSignal(false);
-	let jsonBulk = $signal("");
+	const [jsonBulk, setJsonBulk] = createSignal("");
 	const [errors, setErrors] = createSignal<string[]>([]);
 	const [filter, setFilter] = createSignal<string | null>(null);
 
@@ -120,7 +119,7 @@ const Tags = () => {
 	const createBulkTag = async (ev: SubmitEvent) => {
 		ev.preventDefault();
 
-		const { success, issues, output: data } = v.safeParse(bulkSchema, JSON.parse(jsonBulk));
+		const { success, issues, output: data } = v.safeParse(bulkSchema, JSON.parse(jsonBulk()));
 		if (!success) {
 			setErrors((e) => [...e, ...issues.map((i) => i.message)]);
 			return;
@@ -135,7 +134,7 @@ const Tags = () => {
 			return;
 		}
 
-		const res = await PostApiTagsBulk({ json: jsonBulk }, headers);
+		const res = await PostApiTagsBulk({ json: jsonBulk() }, headers);
 		if (!res.ok) {
 			setErrors((e) => [...e, responseErrorMessage(res)]);
 			return;
@@ -180,11 +179,7 @@ const Tags = () => {
 				</button>
 			}
 		>
-			<Errored
-				fallback={(err) => (
-					<span class="error">{String(err() instanceof Error ? (err() as Error).message : err())}</span>
-				)}
-			>
+			<Errored fallback={(err) => <span class="error">{errorDetail(err)}</span>}>
 				<Show when={compact(errors()).length > 0}>
 					<ul class="errors">
 						<For each={compact(errors())}>{(e) => <li>{e}</li>}</For>
@@ -242,7 +237,7 @@ const Tags = () => {
 				<Show when={bulk()}>
 					<form id="tag-bulk" class="auto" method="post" onSubmit={createBulkTag}>
 						<label for="tag-desc">Description</label>
-						<textarea onChange={(e) => (jsonBulk = e.currentTarget.value)} rows={10} />
+						<textarea onChange={(e) => setJsonBulk(e.currentTarget.value)} rows={10} />
 						<button type="submit" class="btn btn-primary">
 							Submit
 						</button>
@@ -258,7 +253,7 @@ const Tags = () => {
 						{(n) => (
 							<button
 								type="button"
-								class={clsx("tab", active(n) && "active")}
+								class={["tab", active(n) && "active"]}
 								onClick={() => changeFilter(n)}
 							>
 								{n}

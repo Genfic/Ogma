@@ -3,7 +3,7 @@ import { responseErrorMessage } from "@h/error-helpers";
 import { component } from "@h/web-components";
 import { convert } from "convert";
 import { orderBy } from "es-toolkit";
-import { createMemo, createStore, type Component, For } from "solid-js";
+import { type Component, createMemo, createSignal, createStore, For } from "solid-js";
 import css from "./table-info.css";
 
 const formatBytes = (bytes: number, decimals = 2) => {
@@ -11,8 +11,8 @@ const formatBytes = (bytes: number, decimals = 2) => {
 };
 
 const TableInfo: Component = () => {
-	let sortBy = $signal<"size" | "name">("size");
-	let sortOrder = $signal<"asc" | "desc">("desc");
+	const [sortBy, setSortBy] = createSignal<"size" | "name">("size");
+	const [sortOrder, setSortOrder] = createSignal<"asc" | "desc">("desc");
 
 	const [tableInfo] = createStore(async () => {
 		const res = await GetAdminApiTelemetryGetTableInfo();
@@ -27,11 +27,11 @@ const TableInfo: Component = () => {
 	}, []);
 
 	// Sorting stays local: instant on click, and a refetch re-applies the current sort
-	const sorted = createMemo(() => orderBy(tableInfo, [sortBy], [sortOrder]));
+	const sorted = createMemo(() => orderBy(tableInfo, [sortBy()], [sortOrder()]));
 
 	const sort = (by: "size" | "name") => {
-		sortBy = by;
-		sortOrder = sortOrder === "desc" ? "asc" : "desc";
+		setSortBy(by);
+		setSortOrder((o) => (o === "desc" ? "asc" : "desc"));
 	};
 
 	return (
@@ -40,12 +40,12 @@ const TableInfo: Component = () => {
 				<tr>
 					<th>
 						<button type="button" class="sort" onClick={() => sort("name")}>
-							Table {sortBy !== "name" ? "⯁" : sortOrder === "asc" ? "⯆" : "⯅"}
+							Table {sortBy() !== "name" ? "⯁" : sortOrder() === "asc" ? "⯆" : "⯅"}
 						</button>
 					</th>
 					<th colspan={2}>
 						<button type="button" class="sort" onClick={() => sort("size")}>
-							Size {sortBy !== "size" ? "⯁" : sortOrder === "asc" ? "⯆" : "⯅"}
+							Size {sortBy() !== "size" ? "⯁" : sortOrder() === "asc" ? "⯆" : "⯅"}
 						</button>
 					</th>
 				</tr>

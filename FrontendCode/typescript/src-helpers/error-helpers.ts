@@ -41,24 +41,39 @@ const strings = (value: unknown): string[] => {
 	return [];
 };
 
-export const attempt = <T, E>(func: () => T): AttemptResult<T, E> => {
+/**
+ * Flattens an arbitrary JSON value (typically an RFC 7807 `errors` object mapping
+ * field names to message lists) into a flat list of strings.
+ */
+export const flattenStrings = strings;
+
+/**
+ * Unwraps an `<Errored>` fallback's error accessor into a display string,
+ * showing `.message` for `Error` instances.
+ */
+export const errorDetail = (err: () => unknown): string => {
+	const value = err();
+	return value instanceof Error ? value.message : String(value);
+};
+
+export const attempt = <T>(func: () => T): AttemptResult<T> => {
 	try {
 		const res = func();
 		return { success: true as const, value: res };
 	} catch (e) {
-		return { success: false as const, error: e as E };
+		return { success: false as const, error: e instanceof Error ? e : new Error(String(e)) };
 	}
 };
 
-export const attemptAsync = async <T, E>(func: () => Promise<T>): Promise<AttemptResult<T, E>> => {
+export const attemptAsync = async <T>(func: () => Promise<T>): Promise<AttemptResult<T>> => {
 	try {
 		const res = await func();
 		return { success: true as const, value: res };
 	} catch (e) {
-		return { success: false as const, error: e as E };
+		return { success: false as const, error: e instanceof Error ? e : new Error(String(e)) };
 	}
 };
 
-export const attemptOr = <T, E>(func: () => T, fallback: T): T => (attempt<T, E>(func).success ? func() : fallback);
-export const attemptOrAsync = async <T, E>(func: () => Promise<T>, fallback: T): Promise<T> =>
-	(await attemptAsync<T, E>(func)).success ? await func() : fallback;
+export const attemptOr = <T>(func: () => T, fallback: T): T => (attempt(func).success ? func() : fallback);
+export const attemptOrAsync = async <T>(func: () => Promise<T>, fallback: T): Promise<T> =>
+	(await attemptAsync(func)).success ? await func() : fallback;

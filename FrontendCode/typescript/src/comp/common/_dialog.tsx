@@ -1,7 +1,7 @@
 import { createEventDispatcher } from "@solid-primitives/event-dispatcher";
 import type { JSX } from "@solidjs/web";
 import LucideX from "icon:lucide:x";
-import { createUniqueId, onSettled, type ParentComponent, type ParentProps, Show } from "solid-js";
+import { createMemo, createUniqueId, onSettled, type ParentComponent, type ParentProps, Show } from "solid-js";
 
 export type DialogApi = {
 	open: () => void;
@@ -22,7 +22,7 @@ export const Dialog: ParentComponent<Props> = (props: ParentProps<Props>) => {
 	let maybeDialogRef: HTMLDialogElement | undefined;
 	let dialogRef: HTMLDialogElement;
 
-	const id = props.id ?? createUniqueId();
+	const id = createMemo(() => props.id ?? createUniqueId());
 
 	const dispatch = createEventDispatcher(props);
 
@@ -68,15 +68,15 @@ export const Dialog: ParentComponent<Props> = (props: ParentProps<Props>) => {
 	return (
 		// oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
 		<dialog
-			id={id}
+			id={id()}
 			ref={(e) => (maybeDialogRef = e)}
-			class={["my-dialog", ...(props.classes ?? [])].join(" ")}
+			class={["my-dialog", ...(props.classes ?? [])]}
 			onMouseDown={backdropClose}
 			aria-modal={"true"}
 		>
 			<div class="header">
 				<Show when={props.header}>{props.header}</Show>
-				<button type="button" aria-controls={id} class="close-btn" autofocus onClick={close}>
+				<button type="button" aria-controls={id()} class="close-btn" autofocus onClick={close}>
 					<LucideX />
 				</button>
 			</div>

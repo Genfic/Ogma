@@ -38,7 +38,7 @@ const VoteButton: ComponentType<{ storyId: number; csrf: string }> = (props) => 
 		}
 	};
 
-	return () => (
+	return (
 		<button
 			type="button"
 			class={["votes action-btn", { active: votes.didVote }]}

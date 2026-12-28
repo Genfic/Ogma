@@ -2,8 +2,6 @@ import type { JSX } from "@solidjs/web";
 import type { ComponentOptions, FunctionComponent } from "component-register";
 import { onSettled } from "solid-js";
 
-type SolidElementInstance = Element & { renderRoot?: Node | null };
-
 /**
  * A higher-order component function that wraps a given component and injects scoped CSS styles
  * into its rendering context. The injected CSS is appended to the component's shadow DOM or
@@ -20,14 +18,17 @@ export const Styled = <TProps extends object>(
 ): FunctionComponent<TProps> => {
 	return (props: TProps, options: ComponentOptions) => {
 		onSettled(() => {
-			console.debug("[styled] onSettled ran");
 			const styleEl = document.createElement("style");
 			styleEl.textContent = Array.isArray(css) ? css.join("\n") : css;
 
-			const element = options.element as unknown as SolidElementInstance;
+			const element = options.element;
+			if (!(element instanceof Element)) {
+				throw new Error("[styled] options.element is not an Element");
+			}
 
-			if (element.renderRoot && element.renderRoot !== element) {
-				element.renderRoot.appendChild(styleEl);
+			const root = "renderRoot" in element ? element.renderRoot : null;
+			if (root instanceof Node && root !== element) {
+				root.appendChild(styleEl);
 			} else {
 				element.appendChild(styleEl);
 			}

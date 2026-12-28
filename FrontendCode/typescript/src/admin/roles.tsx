@@ -1,14 +1,14 @@
 import { DeleteApiRoles, GetApiRoles, PostApiRoles, PutApiRoles } from "@g/paths-public";
 import type { RoleDto } from "@g/types-public";
 import { $id } from "@h/dom";
+import { errorDetail } from "@h/error-helpers";
 import { getFormData } from "@h/form-helpers";
 import { checkboxBool, strippedHexColor } from "@h/valibot-schemas";
 import { renderIsland } from "@h/web-components";
 import LucidePencil from "icon:lucide:pencil";
 import LucideShieldHalf from "icon:lucide:shield-half";
 import LucideTrash2 from "icon:lucide:trash-2";
-import { Errored, For, Loading, refresh, Show } from "solid-js";
-import { createStore } from "solid-js";
+import { createStore, Errored, For, Loading, refresh, Show } from "solid-js";
 import * as v from "valibot";
 
 const parent = $id("roles-app");
@@ -122,11 +122,7 @@ const Roles = () => {
 					</button>
 				}
 			>
-				<Errored
-					fallback={(err) => (
-						<span class="error">{String(err() instanceof Error ? (err() as Error).message : err())}</span>
-					)}
-				>
+				<Errored fallback={(err) => <span class="error">{errorDetail(err)}</span>}>
 					<ul class="items-list">
 						<For each={roles}>
 							{(role) => (

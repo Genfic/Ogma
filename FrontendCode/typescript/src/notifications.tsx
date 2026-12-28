@@ -1,10 +1,11 @@
 import {
-	DeleteApiNotificationsAll as deleteAllNotifications,
 	DeleteApiNotifications as deleteNotification,
+	DeleteApiNotificationsAll as deleteAllNotifications,
 	GetApiNotifications as getNotifications,
 } from "@g/paths-public";
 import { toCurrentTimezone } from "@h/date-helpers";
 import { $id } from "@h/dom";
+import { errorDetail } from "@h/error-helpers";
 import { long } from "@h/tinytime-templates";
 import { renderIsland } from "@h/web-components";
 import LucideTrash2 from "icon:lucide:trash-2";
@@ -44,11 +45,7 @@ const Notifications = () => {
 
 	return (
 		<Loading fallback={<span class="loading">Loading...</span>}>
-			<Errored
-				fallback={(err) => (
-					<span class="error">{String(err() instanceof Error ? (err() as Error).message : err())}</span>
-				)}
-			>
+			<Errored fallback={(err) => <span class="error">{errorDetail(err)}</span>}>
 				{(notifications.length ?? 0) <= 0 ? (
 					<h2>You're all set! The inbox is empty.</h2>
 				) : (

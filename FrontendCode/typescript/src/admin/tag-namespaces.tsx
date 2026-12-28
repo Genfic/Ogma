@@ -7,14 +7,14 @@ import {
 } from "@g/paths-public";
 import type { TagNamespaceDto } from "@g/types-public";
 import { $id } from "@h/dom";
-import { responseErrorMessage } from "@h/error-helpers";
+import { errorDetail, responseErrorMessage } from "@h/error-helpers";
 import { getFormData } from "@h/form-helpers";
 import { strippedHexColor } from "@h/valibot-schemas";
 import { renderIsland } from "@h/web-components";
 import LucidePencil from "icon:lucide:pencil";
 import LucideTags from "icon:lucide:tags";
 import LucideTrash2 from "icon:lucide:trash-2";
-import { createStore, createSignal, Errored, For, Loading, refresh, Show } from "solid-js";
+import { createSignal, createStore, Errored, For, Loading, refresh, Show } from "solid-js";
 import * as v from "valibot";
 import { StyledElement } from "../comp/common/_styled";
 import styles from "./tag-namespaces.css";
@@ -229,11 +229,7 @@ const TagNamespaces = () => {
 					</button>
 				}
 			>
-				<Errored
-					fallback={(err) => (
-						<span class="error">{String(err() instanceof Error ? (err() as Error).message : err())}</span>
-					)}
-				>
+				<Errored fallback={(err) => <span class="error">{errorDetail(err)}</span>}>
 					<ul class="items-list namespaces">
 						<For each={namespaces}>
 							{(ns) => (

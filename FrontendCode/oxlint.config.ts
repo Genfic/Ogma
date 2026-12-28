@@ -20,6 +20,9 @@ export default defineConfig({
 	},
 	rules: {
 		...solidV2.rules,
+		// Callbacks whose reactivity is read at invoke time (they run as event handlers
+		// or scheduled callbacks), not at bind time.
+		"solid/reactivity": ["warn", { customReactiveFunctions: ["debounce", "queueMicrotask"] }],
 		"no-param-reassign": "error",
 		"default-param-last": "error",
 		"no-else-return": "error",
@@ -47,6 +50,16 @@ export default defineConfig({
 			files: ["./scripts/**/*.ts"],
 			rules: {
 				"eslint/no-underscore-dangle": "off",
+			},
+		},
+		{
+			// DOM query helpers use lib.dom-style "phantom" generics (`$query<HTMLInputElement>(...)`),
+			// where the caller deliberately specifies the element type the selector is expected to
+			// yield — the same pattern as `querySelector<E>` itself.
+			files: ["./typescript/src-helpers/dom.ts"],
+			rules: {
+				"typescript/no-unnecessary-type-parameters": "off",
+				"typescript/no-unsafe-type-assertion": "off",
 			},
 		},
 		{

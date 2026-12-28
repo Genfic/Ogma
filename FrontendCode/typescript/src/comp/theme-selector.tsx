@@ -17,7 +17,7 @@ const preferredTheme = window.matchMedia("(prefers-color-scheme: dark)").matches
 const themeLink = $query("link#theme-ph");
 
 const ThemeSelector: ComponentType<null> = (_props, { element }) => {
-	const details = $signal<HTMLDetailsElement>();
+	const [details, setDetails] = createSignal<HTMLDetailsElement>();
 
 	const [theme, setTheme] = makePersisted(createSignal<string>("system"), {
 		storage: cookieStorage,
@@ -44,12 +44,12 @@ const ThemeSelector: ComponentType<null> = (_props, { element }) => {
 	);
 
 	useClickOutside(element, () => {
-		details?.removeAttribute("open");
+		details()?.removeAttribute("open");
 	});
 
-	let stylesLoaded = $signal(false);
+	const [stylesLoaded, setStylesLoaded] = createSignal(false);
 	const onToggle = (e: ToggleEvent) => {
-		if (e.newState === "open" && !stylesLoaded) {
+		if (e.newState === "open" && !stylesLoaded()) {
 			for (const th of themes) {
 				const preloader = document.createElement("link");
 				preloader.rel = "preload";
@@ -57,26 +57,26 @@ const ThemeSelector: ComponentType<null> = (_props, { element }) => {
 				preloader.href = `/css/${th}.css?v=${themeMap[th]}`;
 				document.head.appendChild(preloader);
 			}
-			stylesLoaded = true;
+			setStylesLoaded(true);
 		}
 		if (e.newState === "closed") {
 			return;
 		}
 		const focusTarget =
-			details?.querySelector<HTMLInputElement>("input:checked") ||
-			details?.querySelector<HTMLInputElement>("input");
+			details()?.querySelector<HTMLInputElement>("input:checked") ||
+			details()?.querySelector<HTMLInputElement>("input");
 		focusTarget?.focus();
 	};
 
-	let isPointerDown = $signal(false);
+	const [isPointerDown, setIsPointerDown] = createSignal(false);
 
 	const onPointerDown = () => {
-		isPointerDown = true;
+		setIsPointerDown(true);
 		window.addEventListener(
 			"pointerup",
 			() => {
 				setTimeout(() => {
-					isPointerDown = false;
+					setIsPointerDown(false);
 				}, 0);
 			},
 			{ once: true },
@@ -84,29 +84,30 @@ const ThemeSelector: ComponentType<null> = (_props, { element }) => {
 	};
 
 	const onFocusOut = (e: FocusEvent) => {
-		if (isPointerDown) {
+		if (isPointerDown()) {
 			return;
 		}
 
 		const current = $target(e);
 
-		if (e.relatedTarget && current.contains(e.relatedTarget as HTMLElement)) {
+		if (e.relatedTarget instanceof HTMLElement && current.contains(e.relatedTarget)) {
 			return;
 		}
 
 		queueMicrotask(() => {
-			const root = current.getRootNode() as ShadowRoot | Document;
-			if (current.contains(root.activeElement)) {
+			const root = current.getRootNode();
+			const activeElement = root instanceof Document || root instanceof ShadowRoot ? root.activeElement : null;
+			if (activeElement && current.contains(activeElement)) {
 				return;
 			}
-			details?.removeAttribute("open");
+			details()?.removeAttribute("open");
 		});
 	};
 
 	return (
 		<details
 			class="dropdown"
-			ref={$set(details)}
+			ref={setDetails}
 			onToggle={onToggle}
 			onFocusOut={onFocusOut}
 			onPointerDown={onPointerDown}

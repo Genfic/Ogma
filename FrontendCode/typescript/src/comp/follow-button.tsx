@@ -1,15 +1,16 @@
-import { PostApiUsersFollow as followUser, DeleteApiUsersFollow as unfollowUser } from "@g/paths-public";
+import { DeleteApiUsersFollow as unfollowUser, PostApiUsersFollow as followUser } from "@g/paths-public";
 import { log } from "@h/logger";
 import { component } from "@h/web-components";
 import { type ComponentType, noShadowDOM } from "@solidjs/element";
+import { createSignal } from "solid-js";
 
 const FollowButton: ComponentType<{ userName: string; csrf: string; isFollowed: boolean }> = (props) => {
 	noShadowDOM();
 
-	let isFollowed = $signal(props.isFollowed);
+	const [isFollowed, setIsFollowed] = createSignal(() => props.isFollowed);
 
 	const follow = async () => {
-		const send = isFollowed ? unfollowUser : followUser;
+		const send = isFollowed() ? unfollowUser : followUser;
 
 		const res = await send(
 			{
@@ -21,7 +22,7 @@ const FollowButton: ComponentType<{ userName: string; csrf: string; isFollowed: 
 		);
 
 		if (res.ok) {
-			isFollowed = res.data;
+			setIsFollowed(res.data);
 		} else {
 			log.warn(res.statusText);
 		}
@@ -30,11 +31,11 @@ const FollowButton: ComponentType<{ userName: string; csrf: string; isFollowed: 
 	return (
 		<button
 			type="button"
-			class={`button max ${isFollowed ? "leave" : "join"}`}
-			title={isFollowed ? "Unfollow" : "Follow"}
+			class={["button", "max", { leave: isFollowed(), join: !isFollowed() }]}
+			title={isFollowed() ? "Unfollow" : "Follow"}
 			onClick={follow}
 		>
-			{isFollowed ? "Following" : "Follow"}
+			{isFollowed() ? "Following" : "Follow"}
 		</button>
 	);
 };

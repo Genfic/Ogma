@@ -2,11 +2,11 @@ import { DeleteAdminApiCache, GetAdminApiCache } from "@g/paths-internal";
 import { responseErrorMessage } from "@h/error-helpers";
 import { component } from "@h/web-components";
 import type { ComponentType } from "@solidjs/element";
-import { createMemo, Match, refresh, Switch } from "solid-js";
+import { createMemo, createSignal, Match, refresh, Switch } from "solid-js";
 import css from "./cache-info.css";
 
 const CacheInfo: ComponentType<{ csrf: string }> = (props) => {
-	let primed = $signal(false);
+	const [primed, setPrimed] = createSignal(false);
 
 	const cacheCount = createMemo(async () => {
 		const res = await GetAdminApiCache();
@@ -21,7 +21,7 @@ const CacheInfo: ComponentType<{ csrf: string }> = (props) => {
 
 	let timer: ReturnType<typeof setTimeout>;
 	const mouseLeft = () => {
-		timer = setTimeout(() => (primed = false), 500);
+		timer = setTimeout(() => setPrimed(false), 500);
 	};
 	const mouseEntered = () => {
 		clearTimeout(timer);
@@ -36,7 +36,7 @@ const CacheInfo: ComponentType<{ csrf: string }> = (props) => {
 				console.error("Failed to purge cache:", res);
 			}
 		} else {
-			primed = false;
+			setPrimed(false);
 		}
 	};
 
@@ -47,7 +47,7 @@ const CacheInfo: ComponentType<{ csrf: string }> = (props) => {
 				<strong>{cacheCount()}</strong> elements in the cache
 			</span>
 			<Switch>
-				<Match when={primed}>
+				<Match when={primed()}>
 					<button
 						type="button"
 						class="purge"
@@ -58,8 +58,8 @@ const CacheInfo: ComponentType<{ csrf: string }> = (props) => {
 						Purge
 					</button>
 				</Match>
-				<Match when={!primed}>
-					<button type="button" class="prime" onClick={() => (primed = true)}>
+				<Match when={!primed()}>
+					<button type="button" class="prime" onClick={() => setPrimed(true)}>
 						Prime
 					</button>
 				</Match>

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 // Spike test for the Solid 2 migration: runs the *built* bundle so the
-// solid-labels + @solidjs/compiler pipeline is exercised end to end.
+// @solidjs/compiler pipeline is exercised end to end.
+// oxlint-disable-next-line import/no-unassigned-import
 import "../../../Ogma3/wwwroot/js/comp/clock.js";
 
 describe("o-clock", () => {

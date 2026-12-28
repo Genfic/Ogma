@@ -1,7 +1,7 @@
 import {
 	DeleteApiPasskeysDelete as deletePasskey,
-	GetApiPasskeysOptions as getOptions,
 	GetApiPasskeysList as listPasskeys,
+	GetApiPasskeysOptions as getOptions,
 	PostApiPasskeysRegister as setPasskey,
 } from "@g/paths-public";
 import { attempt, attemptAsync, responseErrorMessage } from "@h/error-helpers";
@@ -10,7 +10,7 @@ import { iso8601 } from "@h/tinytime-templates";
 import { component } from "@h/web-components";
 import { noShadowDOM } from "@solidjs/element";
 import { clsx } from "clsx";
-import { type Component, createStore, For, Loading } from "solid-js";
+import { type Component, createSignal, createStore, For, Loading } from "solid-js";
 import css from "./setup-passkey.css";
 
 const makeRaw = (data: ArrayBuffer): string =>
@@ -22,7 +22,7 @@ const makeRaw = (data: ArrayBuffer): string =>
 const SetupPasskey: Component<{ csrf: string }> = (props) => {
 	noShadowDOM();
 
-	const headers = { RequestVerificationToken: props.csrf };
+	const headers = () => ({ RequestVerificationToken: props.csrf });
 
 	const [passkeys, setPasskeys] = createStore(async () => {
 		const res = await listPasskeys();
@@ -32,16 +32,16 @@ const SetupPasskey: Component<{ csrf: string }> = (props) => {
 		return res.data;
 	}, []);
 
-	let loading = $signal(false);
-	let name = $signal<string | null>(null);
-	let errors = $signal<string[]>([]);
+	const [loading, setLoading] = createSignal(false);
+	const [name, setName] = createSignal<string | null>(null);
+	const [errors, setErrors] = createSignal<string[]>([]);
 
 	const remove = async (id: string) => {
 		if (!confirm("Are you sure you want to delete the passkey?")) {
 			return;
 		}
 
-		const res = await deletePasskey(encodeURIComponent(id), headers);
+		const res = await deletePasskey(encodeURIComponent(id), headers());
 		if (!res.ok) {
 			throw new Error(responseErrorMessage(res));
 		}
@@ -49,39 +49,51 @@ const SetupPasskey: Component<{ csrf: string }> = (props) => {
 	};
 
 	const setup = async () => {
-		loading = true;
+		setLoading(true);
 		const res = await getOptions();
 
 		if (!res.ok) {
 			throw new Error(responseErrorMessage(res));
 		}
 
-		const optionsResult = attempt<PublicKeyCredentialCreationOptions, Error>(() =>
+		const optionsResult = attempt<PublicKeyCredentialCreationOptions>(() =>
 			PublicKeyCredential.parseCreationOptionsFromJSON(
+				// The generated type says `string`, but `typedFetch` already parses
+				// `application/json` bodies: the data arrives as the options object itself.
+				// oxlint-disable-next-line typescript/no-unsafe-type-assertion
 				res.data as unknown as PublicKeyCredentialCreationOptionsJSON,
 			),
 		);
 
 		if (!optionsResult.success) {
 			log.warn(`Failed to parse options: ${optionsResult.error.message}`);
-			loading = false;
+			setLoading(false);
 			return;
 		}
 
 		const options = optionsResult.value;
 
-		const credentialsResult = await attemptAsync<PublicKeyCredential, Error>(async () => {
-			return (await navigator.credentials.create({ publicKey: options })) as PublicKeyCredential;
+		const credentialsResult = await attemptAsync<PublicKeyCredential>(async () => {
+			const credential = await navigator.credentials.create({ publicKey: options });
+			if (!(credential instanceof PublicKeyCredential)) {
+				throw new Error("No credential received");
+			}
+			return credential;
 		});
 
 		if (!credentialsResult.success) {
 			log.warn(`Failed to create credentials: ${credentialsResult.error.message}`);
-			loading = false;
+			setLoading(false);
 			return;
 		}
 		const credentials = credentialsResult.value;
 
-		const response = credentials.response as AuthenticatorAttestationResponse;
+		const response = credentials.response;
+		if (!(response instanceof AuthenticatorAttestationResponse)) {
+			log.warn("Unexpected credential response type");
+			setLoading(false);
+			return;
+		}
 
 		log.info(`Credentials created: ${credentials.id}, ${credentials.type}`);
 
@@ -99,14 +111,14 @@ const SetupPasskey: Component<{ csrf: string }> = (props) => {
 		const keyRes = await setPasskey(
 			{
 				credentials: JSON.stringify(payload),
-				name,
+				name: name(),
 			},
-			headers,
+			headers(),
 		);
 
 		if (keyRes.status === 400) {
-			errors = Array.isArray(keyRes.data) ? keyRes.data : [keyRes.data];
-			console.error(errors);
+			setErrors(Array.isArray(keyRes.data) ? keyRes.data : [keyRes.data]);
+			console.error(errors());
 			return;
 		}
 
@@ -117,7 +129,7 @@ const SetupPasskey: Component<{ csrf: string }> = (props) => {
 		const newKey = keyRes.data;
 		setPasskeys((draft) => [...draft, newKey]);
 
-		loading = false;
+		setLoading(false);
 	};
 
 	return (
@@ -164,11 +176,11 @@ const SetupPasskey: Component<{ csrf: string }> = (props) => {
 					<input
 						id="passkey-name"
 						type="text"
-						onChange={({ currentTarget }) => (name = currentTarget.value)}
+						onChange={({ currentTarget }) => setName(currentTarget.value)}
 					/>
 				</div>
 
-				<button class={clsx(["btn", "wide", loading && "loading"])} type="button" onClick={setup}>
+				<button class={clsx(["btn", "wide", loading() && "loading"])} type="button" onClick={setup}>
 					Add Passkey
 				</button>
 			</form>

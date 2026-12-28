@@ -46,9 +46,9 @@ export const CommentList: Component<Props> = (props) => {
 
 	createEffect(
 		() => commentsData.username,
-		(username) => {
-			if (username) {
-				setUsername(username);
+		(uname) => {
+			if (uname) {
+				setUsername(uname);
 			}
 		},
 	);
@@ -57,7 +57,7 @@ export const CommentList: Component<Props> = (props) => {
 		() => (commentsData.elements.length > 0 ? highlight() || undefined : undefined),
 		(targetId) => {
 			if (targetId === undefined) {
-				return;
+				return undefined;
 			}
 
 			const scrollToComment = () => {
@@ -68,15 +68,16 @@ export const CommentList: Component<Props> = (props) => {
 				});
 			};
 
+			let cleanup: (() => void) | undefined;
 			if (document.visibilityState === "visible") {
 				requestAnimationFrame(scrollToComment);
-				return;
+			} else {
+				document.addEventListener("visibilitychange", scrollToComment, { once: true });
+				cleanup = () => {
+					document.removeEventListener("visibilitychange", scrollToComment);
+				};
 			}
-
-			document.addEventListener("visibilitychange", scrollToComment, { once: true });
-			return () => {
-				document.removeEventListener("visibilitychange", scrollToComment);
-			};
+			return cleanup;
 		},
 	);
 

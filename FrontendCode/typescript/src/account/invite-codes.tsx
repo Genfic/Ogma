@@ -1,7 +1,7 @@
 import { GetApiInviteCodes, PostApiInviteCodes } from "@g/paths-public";
 import type { InviteCodeDto } from "@g/types-public";
 import { $id } from "@h/dom";
-import { responseErrorMessage } from "@h/error-helpers";
+import { errorDetail, responseErrorMessage } from "@h/error-helpers";
 import { renderIsland } from "@h/web-components";
 import { createStore, Errored, For, Loading } from "solid-js";
 import { InviteCode } from "../comp/common/_invite-code";
@@ -37,11 +37,7 @@ const InviteCodes = () => {
 			</button>
 
 			<Loading fallback={<span class="spinner-grow spinner-grow-sm" aria-hidden="true" />}>
-				<Errored
-					fallback={(err) => (
-						<span class="error">{String(err() instanceof Error ? (err() as Error).message : err())}</span>
-					)}
-				>
+				<Errored fallback={(err) => <span class="error">{errorDetail(err)}</span>}>
 					<ul class="items-list">
 						<For each={codes}>{(code) => <InviteCode code={code} />}</For>
 					</ul>

@@ -26,14 +26,14 @@ export type CommentProps = {
 const date = (dt: Date) => long.render(toCurrentTimezone(dt));
 
 export const Comment = (props: Props) => {
-	const [hidden, setHidden] = createSignal(props.isBlocked);
-	const [body, setBody] = createSignal(props.body);
+	const [hidden, setHidden] = createSignal(() => props.isBlocked);
+	const [body, setBody] = createSignal(() => props.body);
 	const [editing, setEditing] = createSignal(false);
 	const [revisions, setRevisions] = createSignal<GetRevisionResult[]>([]);
 	const [showRevision, setShowRevision] = createSignal(false);
 
 	const report = () => {
-		const modal = document.getElementById("report-comment") as ReportModalElement;
+		const modal = document.querySelector<ReportModalElement>("report-modal#report-comment");
 		if (!modal) {
 			return;
 		}

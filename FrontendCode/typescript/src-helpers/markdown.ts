@@ -40,11 +40,10 @@ sanitizer.schemaWhiteList = ["http:", "https:", "mailto:"];
 
 // The library only scheme-checks `href` and `action` (see `uriAttributes` in
 // `HtmlSanitizer.ts`), so `![x](javascript:...)` would otherwise pass unchecked.
-(
-	sanitizer as unknown as {
-		uriAttributes: Record<string, boolean>;
-	}
-).uriAttributes.src = true;
+// `uriAttributes` is private in the library's typings; reach in until it is exposed.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+const uriAttributes = (sanitizer as unknown as { uriAttributes: Record<string, boolean> }).uriAttributes;
+uriAttributes.src = true;
 
 marked.use({
 	gfm: true,

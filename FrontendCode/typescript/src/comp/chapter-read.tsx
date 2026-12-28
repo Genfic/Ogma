@@ -7,7 +7,7 @@ import { useChaptersRead } from "./common/_chaptersReadData";
 import css from "./chapter-read.css";
 
 const ChapterRead: ComponentType<{ chapterId: number; storyId: number }> = (props) => {
-	const [getChaptersRead, setChaptersRead] = useChaptersRead(props.storyId);
+	const [getChaptersRead, setChaptersRead] = useChaptersRead(() => props.storyId);
 
 	const isRead = () => getChaptersRead().has(props.chapterId);
 	const markRead = async () => {

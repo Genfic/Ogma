@@ -19,7 +19,7 @@ export const CommentListPagination = (props: Props) => {
 	return (
 		<Show when={props.total > props.perPage}>
 			<div class="pagination">
-				<button type="button" class="prev button" onClick={props.prevPage}>
+				<button type="button" class="prev button" onClick={() => props.prevPage()}>
 					Previous
 				</button>
 				<Show when={props.page > 5}>
@@ -43,7 +43,7 @@ export const CommentListPagination = (props: Props) => {
 						...
 					</button>
 				</Show>
-				<button type="button" class="next button" onClick={props.nextPage}>
+				<button type="button" class="next button" onClick={() => props.nextPage()}>
 					Next
 				</button>
 			</div>

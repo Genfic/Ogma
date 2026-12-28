@@ -1,7 +1,5 @@
 import { appendFile } from "node:fs/promises";
 
-type Indices<T extends number[]> = { [K in keyof T]: number };
-
 export class SizeHistory {
 	private filename = ".sizehist";
 	private readonly label;
@@ -28,11 +26,11 @@ export class SizeHistory {
 		return [Number.parseInt(size ?? "-1", 10), new Date(stamp ?? 0)];
 	};
 
-	public sizeAt = async <T extends number[]>(...indices: [...T]): Promise<Indices<T>> => {
+	public sizeAt = async (...indices: number[]): Promise<number[]> => {
 		const file = Bun.file(this.filename);
 
 		if (!(await file.exists())) {
-			return indices.map(() => -1) as Indices<T>;
+			return indices.map(() => -1);
 		}
 
 		const text = await file.text();
@@ -43,6 +41,6 @@ export class SizeHistory {
 			return Number.parseInt(size ?? "-1", 10);
 		});
 
-		return indices.map((i) => sizes.at(i) ?? -1) as Indices<T>;
+		return indices.map((i) => sizes.at(i) ?? -1);
 	};
 }

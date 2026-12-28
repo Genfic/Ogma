@@ -3,6 +3,10 @@ import { getCookieValue, setCookie } from "@h/cookies";
 
 const writableWindow = window as Omit<typeof window, "cookieStore"> & { cookieStore?: CookieStore };
 
+// The stub only implements the members these tests exercise.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+const asCookieStore = (stub: object): CookieStore => stub as CookieStore;
+
 const clearCookies = () => {
 	for (const cookie of document.cookie.split(";")) {
 		const eqPos = cookie.indexOf("=");
@@ -21,7 +25,7 @@ describe("Cookie Utils", () => {
 		it("should delegate get and set to window.cookieStore", async () => {
 			const get = mock((_name: string) => Promise.resolve({ name: "testCookie", value: "testValue" }));
 			const set = mock((_init: CookieInit) => Promise.resolve());
-			writableWindow.cookieStore = { get, set } as unknown as CookieStore;
+			writableWindow.cookieStore = asCookieStore({ get, set });
 
 			expect(await getCookieValue("testCookie")).toBe("testValue");
 			expect(get).toHaveBeenCalledWith("testCookie");
@@ -39,10 +43,10 @@ describe("Cookie Utils", () => {
 
 		it("should return undefined if the cookie does not exist", async () => {
 			const get = mock((_name: string) => Promise.resolve(null));
-			writableWindow.cookieStore = {
+			writableWindow.cookieStore = asCookieStore({
 				get,
 				set: mock((_init: CookieInit) => Promise.resolve()),
-			} as unknown as CookieStore;
+			});
 
 			expect(await getCookieValue("nonExistentCookie")).toBeUndefined();
 		});

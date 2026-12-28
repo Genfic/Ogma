@@ -1,5 +1,6 @@
 import { GetApiChaptersRead } from "@g/paths-public";
-import { createRoot, createSignal } from "solid-js";
+import type { Accessor } from "solid-js";
+import { createRoot, createSignal, onSettled } from "solid-js";
 
 /**
  * Module-level singleton on purpose: every chapter element of a story reads
@@ -11,14 +12,17 @@ const [getChaptersRead, setChaptersRead] = createRoot(() => createSignal<Set<num
 let storyId = 0;
 let fetched = false;
 
-export const useChaptersRead = (id: number) => {
-	storyId = id;
-	if (!fetched) {
+export const useChaptersRead = (id: Accessor<number>) => {
+	onSettled(() => {
+		storyId = id();
+		if (fetched) {
+			return;
+		}
 		fetched = true;
 		void (async () => {
 			const res = await GetApiChaptersRead(storyId);
 			setChaptersRead(res.ok ? new Set(res.data) : new Set<number>());
 		})();
-	}
+	});
 	return [getChaptersRead, setChaptersRead] as const;
 };

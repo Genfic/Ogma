@@ -6,7 +6,7 @@ import RemixEyeClosed from "icon:ri:eye-close-line";
 import RemixItalic from "icon:ri:italic";
 import RemixLink from "icon:ri:link-m";
 import RemixStrikethrough from "icon:ri:strikethrough";
-import { type Accessor, createEffect, createSignal, For, onSettled } from "solid-js";
+import { createSignal, For, onSettled, untrack } from "solid-js";
 import { Comment } from "./common/_comment";
 import type { ExtraButtonContext } from "./extra-buttons/extra-button-types";
 import css from "./markdown-editor.css";
@@ -17,60 +17,44 @@ import sharedCss from "./shared.css";
  * which reads `offset` immediately after writing it — a stale read under Solid 2's
  * staged writes, making `back()`/`forward()` no-ops.
  */
-type UndoAccessor<T> = Accessor<T> & { history(): T[] };
 type HistoryMethods<T> = {
-	back(): boolean;
-	forward(): boolean;
-	clear(): T[];
-};
-type UndoSetter<T> = {
-	(value: T): void;
-	history: (() => T[]) & HistoryMethods<T>;
+	list(): T[];
+	back(): T | undefined;
+	forward(): T | undefined;
 };
 
-const createUndoHistory = <T extends string | number>(initial: T): [UndoAccessor<T>, UndoSetter<T>] => {
-	// The cast bypasses the value/function-form overload ambiguity for a bare generic
-	const [state, setState] = createSignal(initial as string | number) as unknown as [Accessor<T>, (value: T) => void];
+type UndoHistory<T> = ((value: T) => void) & HistoryMethods<T>;
+
+const createUndoHistory = <T extends string | number>(initial: T): UndoHistory<T> => {
 	let entries: T[] = [initial];
 	let offset = 0;
 
-	const history = () => entries.slice(0, -offset || undefined);
+	const at = () => entries.at(-(offset + 1)) ?? entries[0];
 
 	const write = (value: T) => {
 		entries = [...entries.slice(0, entries.length - offset), value];
 		offset = 0;
-		setState(value);
 	};
 
-	const historyMethods: HistoryMethods<T> = {
+	const history: HistoryMethods<T> = {
+		list: () => entries.slice(0, -offset || undefined),
 		back: () => {
 			if (offset >= entries.length - 1) {
-				return false;
+				return undefined;
 			}
 			offset++;
-			setState(entries.at(-(offset + 1)) ?? entries[0]);
-			return true;
+			return at();
 		},
 		forward: () => {
 			if (offset < 1) {
-				return false;
+				return undefined;
 			}
 			offset--;
-			setState(entries.at(-(offset + 1)) ?? entries[0]);
-			return true;
-		},
-		clear: () => {
-			const discarded = [...entries];
-			entries = [state()];
-			offset = 0;
-			return discarded;
+			return at();
 		},
 	};
 
-	const historyWithMethods = Object.assign(history, historyMethods);
-	const setter: UndoSetter<T> = Object.assign(write, { history: historyWithMethods });
-
-	return [Object.assign(state, { history }), setter];
+	return Object.assign(write, history);
 };
 
 const actions = [
@@ -91,21 +75,23 @@ type Props = {
 };
 
 export const MarkdownEditor: ComponentType<Props> = (props) => {
-	const selectorActual = props.overrideSelector ? props.selector : `${name} + ${props.selector}`;
+	// The selector is a deliberate one-time snapshot: the custom element's
+	// attributes are rendered once by the server and never rebound.
+	const selectorActual = untrack(() => (props.overrideSelector ? props.selector : `${name} + ${props.selector}`));
 	const area = $query<HTMLTextAreaElement | HTMLInputElement>(selectorActual);
 
 	if (!area) {
-		throw new Error(`Element "${props.selector}" not found`);
+		throw new Error(`Element "${selectorActual}" not found`);
 	}
 
 	if (!["TEXTAREA", "INPUT"].includes(area.nodeName)) {
-		throw new Error(`Element "${props.selector}" is not a textarea or input`);
+		throw new Error(`Element "${selectorActual}" is not a textarea or input`);
 	}
 
-	const slot = $signal<HTMLSlotElement>();
+	const [slot, setSlot] = createSignal<HTMLSlotElement>();
 
 	const onReslotted = async () => {
-		for (const el of slot?.assignedElements() ?? []) {
+		for (const el of slot()?.assignedElements() ?? []) {
 			await customElements.whenDefined(el.localName);
 
 			if (!("context" in el)) {
@@ -116,34 +102,27 @@ export const MarkdownEditor: ComponentType<Props> = (props) => {
 			el.context = {
 				input: area,
 				finishEdit: (newEnd: number, newStart?: number) => {
-					setCursorPosition(newEnd);
+					cursorPosition(newEnd);
 					area.setSelectionRange(newStart ?? newEnd, newEnd);
-					setContent(area.value);
+					content(area.value);
 					area.focus();
 				},
 			} satisfies ExtraButtonContext;
 		}
 	};
 
-	const [cursorPosition, setCursorPosition] = createUndoHistory<number>(0);
-	const [content, setContent] = createUndoHistory<string>(area.value);
-
-	createEffect(
-		() => content(),
-		(value) => {
-			area.value = value;
-		},
-	);
+	const cursorPosition = createUndoHistory<number>(0);
+	const content = createUndoHistory(area.value);
 
 	const handleCtrlZ = (e: KeyboardEvent) => {
-		if (content.history().length <= 1) {
+		if (content.list().length <= 1) {
 			return;
 		}
 		if (e.ctrlKey && e.key === "z") {
-			setContent.history.back();
-			const cursor = cursorPosition.history().at(-1) ?? 0;
+			area.value = content.back() ?? area.value;
+			const cursor = cursorPosition.list().at(-1) ?? 0;
 			area.setSelectionRange(cursor, cursor);
-			setCursorPosition.history.back();
+			cursorPosition.back();
 			area.dispatchEvent(new Event("input", { bubbles: true }));
 			return;
 		}
@@ -177,8 +156,8 @@ export const MarkdownEditor: ComponentType<Props> = (props) => {
 			area.selectionEnd = end + prefix.length;
 		}
 
-		setContent(area.value);
-		setCursorPosition(end);
+		content(area.value);
+		cursorPosition(end);
 
 		area.focus();
 		area.dispatchEvent(new Event("input", { bubbles: true }));
@@ -194,7 +173,7 @@ export const MarkdownEditor: ComponentType<Props> = (props) => {
 					</button>
 				)}
 			</For>
-			<slot ref={$set(slot)} onSlotChange={onReslotted} />
+			<slot ref={setSlot} onSlotChange={onReslotted} />
 		</nav>
 	);
 };
