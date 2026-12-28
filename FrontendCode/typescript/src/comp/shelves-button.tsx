@@ -10,29 +10,17 @@ import { log } from "@h/logger";
 import { component } from "@h/web-components";
 import type { ComponentType } from "@solidjs/element";
 import LucideEllipsisVertical from "icon:lucide:ellipsis-vertical";
-import { createSignal, createStore, For, type Setter, Show } from "solid-js";
+import { createSignal, createStore, For, Show, type StoreSetter } from "solid-js";
 import { Icon } from "./common/Icon";
 import sharedCss from "./shared.css";
 import css from "./shelves-button.css";
 
 type Shelf = GetPaginatedCurrentUserShelvesResult & GetCurrentUserQuickShelvesResult;
 
-const updateShelfData = (
-	currentShelves: Shelf[],
-	setShelvesFunc: Setter<Shelf[]>,
-	updatedShelfId: number,
-	containsBook: boolean,
-) => {
-	const newShelves = currentShelves.map((shelf) => {
-		if (shelf.id === updatedShelfId) {
-			return {
-				...shelf,
-				doesContainBook: containsBook,
-			};
-		}
-		return shelf;
-	});
-	setShelvesFunc(newShelves);
+const updateShelfData = (setShelvesFunc: StoreSetter<Shelf[]>, updatedShelfId: number, containsBook: boolean) => {
+	setShelvesFunc((draft) =>
+		draft.map((shelf) => (shelf.id === updatedShelfId ? { ...shelf, doesContainBook: containsBook } : shelf)),
+	);
 };
 
 const iconStyle = (shelf: Shelf) => ({
@@ -79,8 +67,8 @@ const ShelvesButton: ComponentType<{ storyId: number; csrf: string }> = (props, 
 		if (res.ok) {
 			const { shelfId } = res.data;
 
-			updateShelfData(quickShelves, setQuickShelves, shelfId, !exists);
-			updateShelfData(shelves, setShelves, shelfId, !exists);
+			updateShelfData(setQuickShelves, shelfId, !exists);
+			updateShelfData(setShelves, shelfId, !exists);
 		} else {
 			log.error(res.statusText);
 		}

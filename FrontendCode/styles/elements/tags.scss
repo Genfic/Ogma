@@ -6,6 +6,8 @@
 	label.more-tags {
 		order: 999;
 		cursor: pointer;
+		display: flex;
+		align-items: center;
 
 		input[type="checkbox"] {
 			position: absolute;
@@ -59,7 +61,7 @@
 	background-color: oklch(from var(--tag-bg, transparent) l c h / calc(alpha / 2));
 
 	width: max-content;
-	padding: var(--pad);
+	padding: calc(var(--pad) + 0.1rem) calc(var(--pad) + 0.2rem);
 	margin: 0;
 	cursor: pointer;
 
@@ -104,7 +106,6 @@
 	&.extra {
 		line-height: 0.9;
 		font-size: 0.9rem;
-		padding: calc(var(--pad) + 0.1rem) calc(var(--pad) + 0.2rem);
 		text-transform: capitalize;
 		cursor: default;
 		display: none;
@@ -113,6 +114,7 @@
 	> .name {
 		line-height: 0.9;
 		font-size: 0.9rem;
-		margin: 0.1rem 0.2rem;
+		-webkit-text-stroke: 3px hsl(from var(--tag-bg) h s calc(l * 0.3) / 100%);
+		paint-order: stroke fill;
 	}
 }

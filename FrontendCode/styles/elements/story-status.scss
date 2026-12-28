@@ -3,19 +3,19 @@
 	cursor: default;
 
 	&.inprogress {
-		background-color: oklch(59% 0.225 258deg / 50%);
+		--tag-bg: oklch(59% 0.225 258deg);
 	}
 
 	&.completed {
-		background-color: oklch(83% 0.282 142deg / 50%);
+		--tag-bg: oklch(83% 0.282 142deg);
 	}
 
 	&.onhiatus {
-		background-color: oklch(59% 0 89deg / 50%);
+		--tag-bg: oklch(59% 0 89deg);
 	}
 
 	&.cancelled {
-		background-color: oklch(62% 0.258 29deg / 50%);
+		--tag-bg: oklch(62% 0.258 29deg);
 	}
 
 	> .icon {

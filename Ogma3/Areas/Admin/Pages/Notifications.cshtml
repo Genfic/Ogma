@@ -1,12 +1,12 @@
 @page
-@model Ogma3.Areas.Admin.Pages.NotificationsModel
+@model NotificationsModel
 
 @{
 	ViewData["Title"] = "Notifications";
 	ViewData["ActivePage"] = NavPages.Notifications;
 }
 
-<form action="" method="post" class="form auto">
+<form action="" method="post" class="auto">
 	<label asp-for="Message"></label>
 	<input asp-for="Message" />
 
@@ -15,7 +15,7 @@
 
 	<input type="hidden" asp-for="Id">
 
-	<button type="submit">@(Model.Id is null ? "Add" : "Save")</button>
+	<button type="submit" class="btn btn-primary">@(Model.Id is null ? "Add" : "Save")</button>
 </form>
 
 <ul>

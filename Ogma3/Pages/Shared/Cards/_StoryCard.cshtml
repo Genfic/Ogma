@@ -37,23 +37,7 @@
 		{
 			<tag tag="t"></tag>
 		}
-		@if (Model.ExtraTags.Count > 0)
-		{
-			<label class="more-tags">
-				<input type="checkbox" aria-label="Show more tags">
-				<div class="more-btn open">
-					<icon name="lucide:plus" class="open"></icon>
-					<span>@Model.ExtraTags.Count</span>
-				</div>
-				<div class="more-btn close">
-					<icon name="lucide:minus" class="close"></icon>
-				</div>
-			</label>
-			foreach (var et in Model.ExtraTags)
-			{
-				<span class="extra tag">@et</span>
-			}
-		}
+		<partial name="_ExtraTags" model="Model.ExtraTags"/>
 	</div>
 
 	<div class="info">

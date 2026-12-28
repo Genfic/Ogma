@@ -21,7 +21,9 @@ const QuoteBox: Component<Empty> = (_) => {
 			// a storage change must not refetch (and a derive may only read state it fetches through).
 			const stored = untrack(getQuoteFromStore);
 
-			if (!canFetch()) {
+			// The rate-limit gate is untracked as well: flipping `canFetch` only re-arms the
+			// refresh button's icon, it must not re-trigger the fetch itself.
+			if (!untrack(canFetch)) {
 				if (stored) {
 					return stored;
 				}
