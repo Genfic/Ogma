@@ -1,12 +1,11 @@
 import { $query } from "@h/dom";
 import { component } from "@h/web-components";
-import type { ComponentType } from "@solidjs/element";
 import RemixBold from "icon:ri:bold";
 import RemixEyeClosed from "icon:ri:eye-close-line";
 import RemixItalic from "icon:ri:italic";
 import RemixLink from "icon:ri:link-m";
 import RemixStrikethrough from "icon:ri:strikethrough";
-import { createSignal, For, onSettled, untrack } from "solid-js";
+import { type Component, createSignal, For, onSettled, untrack } from "solid-js";
 import { Comment } from "./common/_comment";
 import type { ExtraButtonContext } from "./extra-buttons/extra-button-types";
 import css from "./markdown-editor.css";
@@ -74,7 +73,7 @@ type Props = {
 	overrideSelector?: boolean;
 };
 
-export const MarkdownEditor: ComponentType<Props> = (props) => {
+export const MarkdownEditor: Component<Props> = (props) => {
 	// The selector is a deliberate one-time snapshot: the custom element's
 	// attributes are rendered once by the server and never rebound.
 	const selectorActual = untrack(() => (props.overrideSelector ? props.selector : `${name} + ${props.selector}`));

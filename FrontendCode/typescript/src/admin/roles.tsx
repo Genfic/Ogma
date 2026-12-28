@@ -1,15 +1,15 @@
 import { DeleteApiRoles, GetApiRoles, PostApiRoles, PutApiRoles } from "@g/paths-public";
 import type { RoleDto } from "@g/types-public";
 import { $id } from "@h/dom";
-import { errorDetail } from "@h/error-helpers";
 import { getFormData } from "@h/form-helpers";
 import { checkboxBool, strippedHexColor } from "@h/valibot-schemas";
 import { renderIsland } from "@h/web-components";
 import LucidePencil from "icon:lucide:pencil";
 import LucideShieldHalf from "icon:lucide:shield-half";
 import LucideTrash2 from "icon:lucide:trash-2";
-import { createStore, Errored, For, Loading, refresh, Show } from "solid-js";
+import { createStore, For, refresh, Show } from "solid-js";
 import * as v from "valibot";
+import { DataBoundary } from "../comp/common/_data-boundary";
 
 const parent = $id("roles-app");
 const headers = { RequestVerificationToken: parent.dataset.csrf ?? "" };
@@ -114,44 +114,42 @@ const Roles = () => {
 
 			<br />
 
-			<Loading
-				fallback={
+			<DataBoundary
+				loading={
 					<button class="btn btn-primary" type="button" disabled>
 						<span class="spinner-grow spinner-grow-sm" aria-hidden="true" />
 						Loading...
 					</button>
 				}
 			>
-				<Errored fallback={(err) => <span class="error">{errorDetail(err)}</span>}>
-					<ul class="items-list">
-						<For each={roles}>
-							{(role) => (
-								<li>
-									<div class="deco" style={{ background: role.color }}>
-										<span class="text">{role.order}</span>
-									</div>
-									<div class="main">
-										<h3 class="name">
-											<span>{role.id}</span>|<span>{role.name}</span>
-											<Show when={role.isStaff}>
-												<LucideShieldHalf />
-											</Show>
-										</h3>
-									</div>
-									<div class="actions">
-										<button type="button" class="action" onClick={() => deleteRole(role)}>
-											<LucideTrash2 />
-										</button>
-										<button type="button" class="action" onClick={() => editRole(role)}>
-											<LucidePencil />
-										</button>
-									</div>
-								</li>
-							)}
-						</For>
-					</ul>
-				</Errored>
-			</Loading>
+				<ul class="items-list">
+					<For each={roles}>
+						{(role) => (
+							<li>
+								<div class="deco" style={{ background: role.color }}>
+									<span class="text">{role.order}</span>
+								</div>
+								<div class="main">
+									<h3 class="name">
+										<span>{role.id}</span>|<span>{role.name}</span>
+										<Show when={role.isStaff}>
+											<LucideShieldHalf />
+										</Show>
+									</h3>
+								</div>
+								<div class="actions">
+									<button type="button" class="action" onClick={() => deleteRole(role)}>
+										<LucideTrash2 />
+									</button>
+									<button type="button" class="action" onClick={() => editRole(role)}>
+										<LucidePencil />
+									</button>
+								</div>
+							</li>
+						)}
+					</For>
+				</ul>
+			</DataBoundary>
 		</>
 	);
 };

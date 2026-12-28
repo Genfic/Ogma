@@ -2,9 +2,10 @@ import { CSS } from "@h/css-helpers";
 import { $query } from "@h/dom";
 import { component } from "@h/web-components";
 import { cookieStorage, makePersisted } from "@solid-primitives/storage";
-import { type ComponentType, noShadowDOM } from "@solidjs/element";
+import { noShadowDOM } from "@solidjs/element";
+import type { Empty } from "@t/utils";
 import LucideSettings from "icon:lucide:settings";
-import { createEffect, createSignal, createStore, createUniqueId } from "solid-js";
+import { type Component, createEffect, createSignal, createStore, createUniqueId } from "solid-js";
 import { Dialog, type DialogApi } from "./common/_dialog";
 import { InputToggle } from "./common/_input-toggle";
 import css from "./reader-settings.css";
@@ -41,7 +42,7 @@ const defaults = Object.freeze(
 // and it needs to be restored
 articleBody.style.cssText = savedStyle;
 
-const ReaderSettings: ComponentType<never> = () => {
+const ReaderSettings: Component<Empty> = () => {
 	noShadowDOM();
 
 	const uid = createUniqueId();

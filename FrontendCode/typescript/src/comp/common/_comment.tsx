@@ -1,4 +1,5 @@
-import { Component, createMemo } from "solid-js";
+import type { Component } from "solid-js";
+import { untrack } from "solid-js";
 
 interface CommentProps {
 	text: string;
@@ -11,6 +12,7 @@ interface CommentProps {
  * @returns A Comment DOM node.
  */
 export const Comment: Component<CommentProps> = (props) => {
-	const text = createMemo(() => props.text);
-	return document.createComment(text());
+	// A DOM comment node is created once and never updated.
+	const text = untrack(() => props.text);
+	return document.createComment(text);
 };

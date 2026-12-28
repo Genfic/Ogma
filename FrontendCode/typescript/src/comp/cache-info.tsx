@@ -1,11 +1,10 @@
 import { DeleteAdminApiCache, GetAdminApiCache } from "@g/paths-internal";
 import { responseErrorMessage } from "@h/error-helpers";
 import { component } from "@h/web-components";
-import type { ComponentType } from "@solidjs/element";
-import { createMemo, createSignal, Match, refresh, Switch } from "solid-js";
+import { type Component, createMemo, createSignal, Match, refresh, Switch } from "solid-js";
 import css from "./cache-info.css";
 
-const CacheInfo: ComponentType<{ csrf: string }> = (props) => {
+const CacheInfo: Component<{ csrf: string }> = (props) => {
 	const [primed, setPrimed] = createSignal(false);
 
 	const cacheCount = createMemo(async () => {

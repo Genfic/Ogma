@@ -47,7 +47,7 @@ export const CommentBodyEditor = (props: Props) => {
 			<form class="form">
 				<textarea
 					class="comment-box"
-					onInput={(e) => setText(e.target.value)}
+					onInput={(e) => setText(e.currentTarget.value)}
 					onKeyUp={enter}
 					name="body"
 					id="edit-body"

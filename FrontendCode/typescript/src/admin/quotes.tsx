@@ -1,15 +1,16 @@
 import { DeleteApiQuotes, GetAllQuotes, PostApiQuotes, PostApiQuotesJson, PutApiQuotes } from "@g/paths-public";
 import type { FullQuoteDto } from "@g/types-public";
 import { $id } from "@h/dom";
-import { errorDetail, responseErrorMessage } from "@h/error-helpers";
+import { responseErrorMessage } from "@h/error-helpers";
 import { getFormData } from "@h/form-helpers";
 import { makeEmpty } from "@h/type-helpers";
 import { renderIsland } from "@h/web-components";
 import LucidePencil from "icon:lucide:pencil";
 import LucidePlus from "icon:lucide:plus";
 import LucideTrash2 from "icon:lucide:trash-2";
-import { createSignal, createStore, Errored, For, Loading, Show } from "solid-js";
+import { createSignal, createStore, For, Show } from "solid-js";
 import * as v from "valibot";
+import { DataBoundary } from "../comp/common/_data-boundary";
 import { Dialog, type DialogApi } from "../comp/common/_dialog";
 
 const parent = $id("quotes-app");
@@ -141,30 +142,28 @@ const Quotes = () => {
 				Create New
 			</button>
 
-			<Loading fallback={<span class="loading">Loading...</span>}>
-				<Errored fallback={(err) => <span class="error">{errorDetail(err)}</span>}>
-					<ul class="items-list">
-						<For each={filteredQuotes()}>
-							{(q) => (
-								<li>
-									<div class="main">
-										<span class="name">{q.body}</span>
-										<em class="desc">{q.author}</em>
-									</div>
-									<div class="actions">
-										<button type="button" class="action" onClick={() => deleteQuote(q)}>
-											<LucideTrash2 />
-										</button>
-										<button type="button" class="action" onClick={() => openEditor(q)}>
-											<LucidePencil />
-										</button>
-									</div>
-								</li>
-							)}
-						</For>
-					</ul>
-				</Errored>
-			</Loading>
+			<DataBoundary>
+				<ul class="items-list">
+					<For each={filteredQuotes()}>
+						{(q) => (
+							<li>
+								<div class="main">
+									<span class="name">{q.body}</span>
+									<em class="desc">{q.author}</em>
+								</div>
+								<div class="actions">
+									<button type="button" class="action" onClick={() => deleteQuote(q)}>
+										<LucideTrash2 />
+									</button>
+									<button type="button" class="action" onClick={() => openEditor(q)}>
+										<LucidePencil />
+									</button>
+								</div>
+							</li>
+						)}
+					</For>
+				</ul>
+			</DataBoundary>
 
 			<Dialog ref={setDialogRef} onClose={() => setForm((draft) => Object.assign(draft, makeEmpty(form)))}>
 				<form class="content form" onSubmit={saveQuote}>

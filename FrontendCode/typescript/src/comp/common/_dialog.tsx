@@ -19,30 +19,29 @@ type Props = {
 };
 
 export const Dialog: ParentComponent<Props> = (props: ParentProps<Props>) => {
-	let maybeDialogRef: HTMLDialogElement | undefined;
-	let dialogRef: HTMLDialogElement;
+	let dialogRef: HTMLDialogElement | undefined;
 
 	const id = createMemo(() => props.id ?? createUniqueId());
 
 	const dispatch = createEventDispatcher(props);
 
 	const open = () => {
+		if (!dialogRef) {
+			throw new Error("Dialog not mounted");
+		}
 		dialogRef.showModal();
 		dispatch("open");
 	};
 
 	const close = () => {
+		if (!dialogRef) {
+			throw new Error("Dialog not mounted");
+		}
 		dialogRef.close();
 		dispatch("close");
 	};
 
 	onSettled(() => {
-		if (!maybeDialogRef) {
-			throw new Error("Dialog not mounted");
-		}
-
-		dialogRef = maybeDialogRef;
-
 		props.ref?.({
 			open,
 			close,
@@ -50,6 +49,10 @@ export const Dialog: ParentComponent<Props> = (props: ParentProps<Props>) => {
 	});
 
 	const backdropClose = (e: MouseEvent & { currentTarget: HTMLDialogElement }) => {
+		if (!dialogRef) {
+			return;
+		}
+
 		const rect = dialogRef.getBoundingClientRect();
 		const minX = rect.left + dialogRef.clientLeft;
 		const minY = rect.top + dialogRef.clientTop;
@@ -69,7 +72,7 @@ export const Dialog: ParentComponent<Props> = (props: ParentProps<Props>) => {
 		// oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
 		<dialog
 			id={id()}
-			ref={(e) => (maybeDialogRef = e)}
+			ref={(e) => (dialogRef = e)}
 			class={["my-dialog", ...(props.classes ?? [])]}
 			onMouseDown={backdropClose}
 			aria-modal={"true"}
@@ -81,7 +84,7 @@ export const Dialog: ParentComponent<Props> = (props: ParentProps<Props>) => {
 				</button>
 			</div>
 
-			<div class={`content ${props.contentClass}`}>{props.children}</div>
+			<div class={["content", props.contentClass]}>{props.children}</div>
 		</dialog>
 	);
 };

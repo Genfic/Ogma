@@ -2,14 +2,13 @@ import { GetApiQuotesRandom as getQuote } from "@g/paths-public";
 import type { QuoteDto } from "@g/types-public";
 import { component } from "@h/web-components";
 import { makePersisted } from "@solid-primitives/storage";
-import type { ComponentType } from "@solidjs/element";
 import type { Empty } from "@t/utils";
 import LucideClock from "icon:lucide:clock";
 import LucideRefreshCw from "icon:lucide:refresh-cw";
-import { createEffect, createSignal, createStore, refresh, Show, untrack } from "solid-js";
+import { type Component, createEffect, createSignal, createStore, refresh, Show, untrack } from "solid-js";
 import css from "./quote-box.css";
 
-const QuoteBox: ComponentType<Empty> = (_) => {
+const QuoteBox: Component<Empty> = (_) => {
 	const [canFetch, setCanFetch] = createSignal(true);
 	const [getQuoteFromStore, setQuoteInStore] = makePersisted(createSignal<QuoteDto | null>(null), {
 		name: "quote",

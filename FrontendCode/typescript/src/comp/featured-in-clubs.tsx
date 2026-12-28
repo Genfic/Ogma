@@ -1,8 +1,8 @@
 import { GetApiClubsStory as getFeaturingClubs } from "@g/paths-public";
 import type { GetClubsWithStoryResult } from "@g/types-public";
 import { component } from "@h/web-components";
-import { type ComponentType, noShadowDOM } from "@solidjs/element";
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { noShadowDOM } from "@solidjs/element";
+import { type Component, createMemo, createSignal, For, Show } from "solid-js";
 import { Dialog, type DialogApi } from "./common/_dialog";
 
 const id = "featured-in-clubs";
@@ -26,7 +26,7 @@ const Club = (props: { club: GetClubsWithStoryResult }) => {
 	);
 };
 
-const FeaturedInClubs: ComponentType<{ storyId: number }> = (props) => {
+const FeaturedInClubs: Component<{ storyId: number }> = (props) => {
 	noShadowDOM();
 
 	const [isOpen, setIsOpen] = createSignal(false);

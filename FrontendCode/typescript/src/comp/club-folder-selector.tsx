@@ -6,11 +6,11 @@ import {
 import type { GetFolderResult, GetJoinedClubsResponse } from "@g/types-public";
 import { responseErrorMessage } from "@h/error-helpers";
 import { component } from "@h/web-components";
-import { type ComponentType, noShadowDOM } from "@solidjs/element";
-import { createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
+import { noShadowDOM } from "@solidjs/element";
+import { type Component, createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
 import { Dialog, type DialogApi } from "./common/_dialog";
 
-const ClubFolderSelector: ComponentType<{ storyId: number; csrf: string }> = (props) => {
+const ClubFolderSelector: Component<{ storyId: number; csrf: string }> = (props) => {
 	noShadowDOM();
 
 	const [isOpen, setIsOpen] = createSignal(false);

@@ -52,19 +52,19 @@ const ManageShelves = (props: Props) => {
 		throw res.data;
 	}, []);
 
-	const [formData, setFormData] = createSignal<ShelfModel>(EmptyShelf);
+	const [formData, setFormData] = createStore<ShelfModel>(EmptyShelf);
 
 	const [errors, setErrors] = createSignal<string[]>([]);
 
-	const handleInput = (prop: keyof ShelfModel, custom?: unknown) => (event: Event) => {
+	const handleInput = (prop: keyof ShelfModel, custom?: ShelfModel[keyof ShelfModel]) => (event: Event) => {
 		const el = event.target;
 		if (!(el instanceof HTMLInputElement)) {
 			return;
 		}
-		setFormData((prev) => ({
-			...prev,
-			[prop]: custom === undefined ? (el.type === "checkbox" ? el.checked : el.value) : custom,
-		}));
+		const value = custom === undefined ? (el.type === "checkbox" ? el.checked : el.value) : custom;
+		setFormData((draft) => {
+			Object.assign(draft, { [prop]: value });
+		});
 	};
 
 	const IconSchema = v.object({ Id: v.number(), Name: v.string() });
@@ -77,11 +77,7 @@ const ManageShelves = (props: Props) => {
 	const createOrUpdateShelf = async (e: SubmitEvent) => {
 		e.preventDefault();
 
-		const data = formData();
-		if (!data) {
-			return;
-		}
-
+		const data = { ...formData };
 		data.color = data.color.startsWith("#") ? data.color : `#${data.color}`;
 
 		if (data.id) {
@@ -103,20 +99,11 @@ const ManageShelves = (props: Props) => {
 	};
 
 	const clear = () => {
-		setFormData(EmptyShelf);
+		setFormData((draft) => Object.assign(draft, EmptyShelf, { id: undefined }));
 	};
 
 	const editShelf = (shelf: ShelfDto) => {
-		setFormData({
-			id: shelf.id,
-			name: shelf.name,
-			description: shelf.description,
-			isPublic: shelf.isPublic,
-			isQuickAdd: shelf.isQuickAdd,
-			trackUpdates: shelf.trackUpdates,
-			color: shelf.color ?? "",
-			iconId: shelf.iconId,
-		});
+		setFormData((draft) => Object.assign(draft, shelf, { color: shelf.color ?? "" }));
 	};
 
 	const deleteShelf = async (id: number) => {
@@ -144,7 +131,7 @@ const ManageShelves = (props: Props) => {
 						min={Shelf.MinNameLength}
 						max={Shelf.MaxNameLength}
 						validateMsg="The {0} should be between {2} and {1} characters"
-						value={formData().name}
+						value={formData.name}
 						onInput={handleInput("name")}
 					/>
 
@@ -152,7 +139,7 @@ const ManageShelves = (props: Props) => {
 						label="Description"
 						max={Shelf.MaxDescriptionLength}
 						validateMsg="The {0} should be less than {1} characters"
-						value={formData().description}
+						value={formData.description}
 						onInput={handleInput("description")}
 					/>
 				</div>
@@ -164,22 +151,22 @@ const ManageShelves = (props: Props) => {
 							name="Color"
 							type="color"
 							class="form-control"
-							value={formData().color}
+							value={formData.color}
 							onInput={handleInput("color")}
 						/>
 					</div>
 
 					<InputToggle
 						label="Quick Access"
-						value={formData().isQuickAdd}
+						value={formData.isQuickAdd}
 						onChange={handleInput("isQuickAdd")}
 					/>
 
-					<InputToggle label="Public" value={formData().isPublic} onChange={handleInput("isPublic")} />
+					<InputToggle label="Public" value={formData.isPublic} onChange={handleInput("isPublic")} />
 
 					<InputToggle
 						label="Track Updates"
-						value={formData().trackUpdates}
+						value={formData.trackUpdates}
 						onChange={handleInput("trackUpdates")}
 					/>
 				</div>
@@ -199,7 +186,7 @@ const ManageShelves = (props: Props) => {
 											name="iconId"
 											id={`icon-${i.Id}`}
 											value={i.Id}
-											checked={formData().iconId === i.Id}
+											checked={formData.iconId === i.Id}
 											onChange={handleInput("iconId", i.Id)}
 										/>
 										<label for={`icon-${i.Id}`}>
@@ -214,13 +201,13 @@ const ManageShelves = (props: Props) => {
 						</div>
 					</fieldset>
 				</div>
-				<Show when={formData().id} keyed>
+				<Show when={formData.id} keyed>
 					{(id) => <input type="hidden" name="id" value={id} />}
 				</Show>
 
 				<div class="form-row">
 					<button type="submit" class="btn btn-primary wide">
-						{formData().id ? "Update" : "Create"}
+						{formData.id ? "Update" : "Create"}
 					</button>
 					<button type="reset" class="btn" onClick={clear}>
 						Clear

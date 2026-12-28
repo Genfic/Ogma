@@ -1,9 +1,10 @@
 import { GetApiInviteCodes, PostApiInviteCodes } from "@g/paths-public";
 import type { InviteCodeDto } from "@g/types-public";
 import { $id } from "@h/dom";
-import { errorDetail, responseErrorMessage } from "@h/error-helpers";
+import { responseErrorMessage } from "@h/error-helpers";
 import { renderIsland } from "@h/web-components";
-import { createStore, Errored, For, Loading } from "solid-js";
+import { createStore, For } from "solid-js";
+import { DataBoundary } from "../comp/common/_data-boundary";
 import { InviteCode } from "../comp/common/_invite-code";
 
 const parent = $id("invite-codes-app");
@@ -36,13 +37,11 @@ const InviteCodes = () => {
 				Issue code ({codes.length}/{max})
 			</button>
 
-			<Loading fallback={<span class="spinner-grow spinner-grow-sm" aria-hidden="true" />}>
-				<Errored fallback={(err) => <span class="error">{errorDetail(err)}</span>}>
-					<ul class="items-list">
-						<For each={codes}>{(code) => <InviteCode code={code} />}</For>
-					</ul>
-				</Errored>
-			</Loading>
+			<DataBoundary loading={<span class="spinner-grow spinner-grow-sm" aria-hidden="true" />}>
+				<ul class="items-list">
+					<For each={codes}>{(code) => <InviteCode code={code} />}</For>
+				</ul>
+			</DataBoundary>
 		</>
 	);
 };

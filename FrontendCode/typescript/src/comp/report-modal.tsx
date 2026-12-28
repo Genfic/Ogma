@@ -64,11 +64,11 @@ const ReportModal: ComponentType<{
 	const message = () => {
 		switch (success()) {
 			case true:
-				return { msg: "Report delivered!", cls: "green" };
+				return "Report delivered!";
 			case false:
-				return { msg: "An error has occurred. Retry?", cls: "red" };
+				return "An error has occurred. Retry?";
 			default:
-				return { msg: "Send report", cls: null };
+				return "Send report";
 		}
 	};
 
@@ -119,8 +119,8 @@ const ReportModal: ComponentType<{
 				</div>
 
 				<div class="o-form-group">
-					<button type="submit" class={`btn ${message().cls}`}>
-						{message().msg}
+					<button type="submit" class={["btn", { green: success() === true, red: success() === false }]}>
+						{message()}
 					</button>
 				</div>
 			</form>

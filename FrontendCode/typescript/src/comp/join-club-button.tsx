@@ -2,10 +2,10 @@ import { DeleteApiClubjoin as leaveClub, PostApiClubjoin as joinClub } from "@g/
 import { responseErrorMessage } from "@h/error-helpers";
 import { log } from "@h/logger";
 import { component } from "@h/web-components";
-import { type ComponentType, noShadowDOM } from "@solidjs/element";
-import { createSignal } from "solid-js";
+import { noShadowDOM } from "@solidjs/element";
+import { type Component, createSignal } from "solid-js";
 
-const JoinClubButton: ComponentType<{ clubId: number; csrf: string; isMember: boolean }> = (props) => {
+const JoinClubButton: Component<{ clubId: number; csrf: string; isMember: boolean }> = (props) => {
 	noShadowDOM();
 
 	const [isMember, setIsMember] = createSignal(() => props.isMember);

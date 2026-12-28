@@ -1,15 +1,14 @@
 import { component } from "@h/web-components";
 import { debounce } from "@solid-primitives/scheduled";
-import type { ComponentType } from "@solidjs/element";
 import LucideDownload from "icon:lucide:download";
 import LucideSave from "icon:lucide:save";
 import LucideSaveOff from "icon:lucide:save-off";
-import { createEffect, createSignal, Show } from "solid-js";
+import { type Component, createEffect, createSignal, Show } from "solid-js";
 import type { ExtraButtonContext } from "./extra-button-types";
 import shared from "../shared.css";
 import css from "./extra-button.css";
 
-const AutosaveButton: ComponentType<{ context?: ExtraButtonContext; key: string; uid: number }> = (props) => {
+const AutosaveButton: Component<{ context?: ExtraButtonContext; key: string; uid: number }> = (props) => {
 	const key = () => `autosave:${props.key}:${props.uid}`;
 
 	const [saveExists, setSaveExists] = createSignal(false);

@@ -1,12 +1,12 @@
 import { Blogpost } from "@g/ctconfig";
 import { component } from "@h/web-components";
-import type { ComponentType } from "@solidjs/element";
 import LucideSeparator from "icon:lucide:separator-horizontal";
+import type { Component } from "solid-js";
 import type { ExtraButtonContext } from "./extra-button-types";
 import shared from "../shared.css";
 import css from "./extra-button.css";
 
-const ReadMoreButton: ComponentType<{ context?: ExtraButtonContext }> = (props) => {
+const ReadMoreButton: Component<{ context?: ExtraButtonContext }> = (props) => {
 	const insert = () => {
 		const area = props.context?.input;
 		if (!area) {

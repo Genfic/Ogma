@@ -8,8 +8,7 @@ minimumReleaseAge = 25_9200 # 3 days in seconds
 minimumReleaseAgeExcludes = [
 	"@angius/tinytime",
 	"@angius/htmldiff",
-	"@angius/bun-plugin-solid",
-	"@jsr/atulin__html-sanitizer",
+	"@angius/htmlsanitizer",
 	"@types/bun",
 	"bun-types",
 	"typescript",

@@ -1,6 +1,6 @@
 import { analyze, applyIssues, type Issue, RULES } from "@h/md-issues";
 import { component } from "@h/web-components";
-import { type ComponentType, noShadowDOM } from "@solidjs/element";
+import { noShadowDOM } from "@solidjs/element";
 import LucidePencil from "icon:lucide:pencil";
 import LucideRefreshCw from "icon:lucide:refresh-cw";
 import { type Component, createMemo, createSignal, For, Show } from "solid-js";
@@ -27,7 +27,7 @@ const IssueSnippet: Component<{ source: string; issue: Issue }> = (props) => {
 	);
 };
 
-const IssuesButton: ComponentType<{ context?: ExtraButtonContext }> = (props) => {
+const IssuesButton: Component<{ context?: ExtraButtonContext }> = (props) => {
 	noShadowDOM();
 
 	const [dialog, setDialog] = createSignal<DialogApi>();

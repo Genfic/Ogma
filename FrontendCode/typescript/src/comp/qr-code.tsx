@@ -1,7 +1,6 @@
 import { parseSVG } from "@h/dom";
 import { component } from "@h/web-components";
-import type { ComponentType } from "@solidjs/element";
-import { createSignal, onSettled } from "solid-js";
+import { type Component, createSignal, onSettled } from "solid-js";
 import { type QrCodeGenerateSvgOptions, renderSVG } from "uqr";
 
 type WidthOrHeight =
@@ -11,7 +10,7 @@ type WidthOrHeight =
 
 export type QrCodeProps = WidthOrHeight & { data: string } & QrCodeGenerateSvgOptions;
 
-const QrCode: ComponentType<QrCodeProps> = (props) => {
+const QrCode: Component<QrCodeProps> = (props) => {
 	const [svg, setSvg] = createSignal("");
 
 	const width = () => props.width ?? props.height ?? 0;

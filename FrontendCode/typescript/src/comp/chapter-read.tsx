@@ -1,12 +1,12 @@
 import { DeleteApiChaptersread, PostApiChaptersread } from "@g/paths-public";
 import { component } from "@h/web-components";
-import type { ComponentType } from "@solidjs/element";
 import LucideEye from "icon:lucide:eye";
 import LucideEyeClosed from "icon:lucide:eye-closed";
+import type { Component } from "solid-js";
 import { useChaptersRead } from "./common/_chaptersReadData";
 import css from "./chapter-read.css";
 
-const ChapterRead: ComponentType<{ chapterId: number; storyId: number }> = (props) => {
+const ChapterRead: Component<{ chapterId: number; storyId: number }> = (props) => {
 	const [getChaptersRead, setChaptersRead] = useChaptersRead(() => props.storyId);
 
 	const isRead = () => getChaptersRead().has(props.chapterId);

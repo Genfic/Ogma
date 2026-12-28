@@ -2,14 +2,13 @@ import { DeleteApiVotes as deleteVote, GetApiVotes as getVotes, PostApiVotes as 
 import { responseErrorMessage } from "@h/error-helpers";
 import { log } from "@h/logger";
 import { component } from "@h/web-components";
-import type { ComponentType } from "@solidjs/element";
 import IcRoundStar from "icon:ic:round-star";
 import IcRoundStarBorder from "icon:ic:round-star-border";
-import { createStore } from "solid-js";
+import { type Component, createStore } from "solid-js";
 import sharedCss from "./shared.css";
 import css from "./vote-button.css";
 
-const VoteButton: ComponentType<{ storyId: number; csrf: string }> = (props) => {
+const VoteButton: Component<{ storyId: number; csrf: string }> = (props) => {
 	const [votes, setVotes] = createStore(
 		async () => {
 			const result = await getVotes(props.storyId);
