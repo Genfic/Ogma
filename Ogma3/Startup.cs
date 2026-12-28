@@ -63,6 +63,7 @@ public static class Startup
 		services.AddSerilog(c => c.WriteTo.Sentry());
 		builder.UseSentry(o => {
 			o.Dsn = configuration.Require<string>("Sentry:Dsn");
+			o.Environment = builder.Environment.EnvironmentName;
 			o.UseSerilog();
 		});
 
