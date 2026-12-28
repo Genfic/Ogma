@@ -5,11 +5,14 @@ export const expose = (obj: Record<string, () => unknown>) => {
 		return;
 	}
 
-	createEffect(() => {
-		const snapshot: Record<string, unknown> = {};
-		for (const key in obj) {
-			snapshot[key] = obj[key]();
-		}
-		console.log(snapshot);
-	});
+	createEffect(
+		() => Object.entries(obj).map(([key, value]) => [key, value()] as const),
+		(entries) => {
+			const snapshot: Record<string, unknown> = {};
+			for (const [key, value] of entries) {
+				snapshot[key] = value;
+			}
+			console.log(snapshot);
+		},
+	);
 };

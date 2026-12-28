@@ -15,8 +15,7 @@ public static class SecurityHeaderPolicies
 				policy.AddReferrerPolicyStrictOriginWhenCrossOrigin();
 				policy.AddContentSecurityPolicy(csp => {
 					csp.AddDefaultSrc()
-						.Self()
-						.WithNonce();
+						.Self();
 					csp.AddImgSrc()
 						.OverHttps();
 					csp.AddStyleSrc()
@@ -32,16 +31,12 @@ public static class SecurityHeaderPolicies
 					csp.AddScriptSrc()
 						.Self()
 						.WasmUnsafeEval()
-						.From("https://challenges.cloudflare.com")
-						.From("https://*.challenges.cloudflare.com")
 						.WithNonce();
 					csp.AddFrameSrc()
-						.From("https://challenges.cloudflare.com")
-						.From("https://*.challenges.cloudflare.com");
+						.From("challenges.cloudflare.com");
 					csp.AddConnectSrc()
 						.Self()
-						.From("https://cloudflareinsights.com")
-						.From("https://*.cloudflareinsights.com");
+						.From("cloudflareinsights.com");
 				});
 			});
 

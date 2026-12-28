@@ -1,9 +1,9 @@
 import { analyze, applyIssues, type Issue, RULES } from "@h/md-issues";
 import { component } from "@h/web-components";
+import { noShadowDOM } from "@solidjs/element";
 import LucidePencil from "icon:lucide:pencil";
 import LucideRefreshCw from "icon:lucide:refresh-cw";
-import { type ComponentType, noShadowDOM } from "solid-element";
-import { For, Show } from "solid-js";
+import { type Component, createMemo, createSignal, For, Show } from "solid-js";
 import { Dialog, type DialogApi } from "../common/_dialog";
 import type { ExtraButtonContext } from "./extra-button-types";
 import extra from "./extra-button.css";
@@ -27,15 +27,15 @@ const IssueSnippet: Component<{ source: string; issue: Issue }> = (props) => {
 	);
 };
 
-const IssuesButton: ComponentType<{ context?: ExtraButtonContext }> = (props) => {
+const IssuesButton: Component<{ context?: ExtraButtonContext }> = (props) => {
 	noShadowDOM();
 
-	let dialog = $signal<DialogApi>();
-	let text = $signal("");
-	let issues = $signal<Issue[]>([]);
+	const [dialog, setDialog] = createSignal<DialogApi>();
+	const [text, setText] = createSignal("");
+	const [issues, setIssues] = createSignal<Issue[]>([]);
 
-	const grouped = $memo(
-		RULES.map((rule) => ({ rule, issues: $get(issues)().filter((issue) => issue.rule === rule.id) })).filter(
+	const grouped = createMemo(() =>
+		RULES.map((rule) => ({ rule, issues: issues().filter((issue) => issue.rule === rule.id) })).filter(
 			(group) => group.issues.length > 0,
 		),
 	);
@@ -47,8 +47,8 @@ const IssuesButton: ComponentType<{ context?: ExtraButtonContext }> = (props) =>
 			return false;
 		}
 
-		text = source;
-		issues = analyze(source);
+		setText(source);
+		setIssues(analyze(source));
 
 		return true;
 	};
@@ -67,13 +67,13 @@ const IssuesButton: ComponentType<{ context?: ExtraButtonContext }> = (props) =>
 
 	const show = () => {
 		if (scan()) {
-			dialog?.open();
+			dialog()?.open();
 		}
 	};
 
 	const fix = (predicate: (issue: Issue) => boolean) => {
-		const source = $get(text)();
-		const next = applyIssues(source, $get(issues)().filter(predicate)).text;
+		const source = text();
+		const next = applyIssues(source, issues().filter(predicate)).text;
 
 		if (next === source) {
 			return;
@@ -89,13 +89,10 @@ const IssuesButton: ComponentType<{ context?: ExtraButtonContext }> = (props) =>
 				<LucidePencil />
 			</button>
 
-			<Dialog ref={(api) => (dialog = api)} header={<h2>Writing issues (beta)</h2>} contentClass="issues">
-				<Show
-					when={$get(issues)().length > 0}
-					fallback={<p class="issues-clean">Nothing to fix in this text.</p>}
-				>
+			<Dialog ref={setDialog} header={<h2>Writing issues (beta)</h2>} contentClass="issues">
+				<Show when={issues().length > 0} fallback={<p class="issues-clean">Nothing to fix in this text.</p>}>
 					<p class="issues-count">
-						{$get(issues)().length} issue{$get(issues)().length === 1 ? "" : "s"} found
+						{issues().length} issue{issues().length === 1 ? "" : "s"} found
 					</p>
 
 					<button type="button" class="btn issues-fix-all" onClick={() => fix(() => true)}>
@@ -103,7 +100,7 @@ const IssuesButton: ComponentType<{ context?: ExtraButtonContext }> = (props) =>
 						Fix all
 					</button>
 
-					<For each={$get(grouped)()}>
+					<For each={grouped()}>
 						{(group) => (
 							<section class="issues-rule">
 								<header>
@@ -123,7 +120,7 @@ const IssuesButton: ComponentType<{ context?: ExtraButtonContext }> = (props) =>
 									{(issue) => (
 										<div class="issues-item">
 											<p class="issues-message">{issue.message}</p>
-											<IssueSnippet source={text} issue={issue} />
+											<IssueSnippet source={text()} issue={issue} />
 											<button
 												type="button"
 												class="btn issues-fix-one"

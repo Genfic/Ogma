@@ -3,31 +3,31 @@ import { debounce } from "@solid-primitives/scheduled";
 import LucideDownload from "icon:lucide:download";
 import LucideSave from "icon:lucide:save";
 import LucideSaveOff from "icon:lucide:save-off";
-import type { ComponentType } from "solid-element";
-import { createEffect, onCleanup, Show } from "solid-js";
+import { type Component, createEffect, createSignal, Show } from "solid-js";
 import type { ExtraButtonContext } from "./extra-button-types";
 import shared from "../shared.css";
 import css from "./extra-button.css";
 
-const AutosaveButton: ComponentType<{ context?: ExtraButtonContext; key: string; uid: number }> = (props) => {
-	const key = `autosave:${props.key}:${props.uid}`;
+const AutosaveButton: Component<{ context?: ExtraButtonContext; key: string; uid: number }> = (props) => {
+	const key = () => `autosave:${props.key}:${props.uid}`;
 
-	let saveExists = $signal(false);
+	const [saveExists, setSaveExists] = createSignal(false);
 
-	createEffect(() => {
-		const input = props.context?.input;
+	createEffect(
+		() => props.context?.input,
+		(input) => {
+			if (!(input instanceof EventTarget)) {
+				return undefined;
+			}
 
-		if (!(input instanceof EventTarget)) {
-			return;
-		}
+			setSaveExists((localStorage.getItem(key())?.length ?? -1) > 0);
 
-		saveExists = (localStorage.getItem(key)?.length ?? -1) > 0;
-
-		input.addEventListener("input", save);
-		onCleanup(() => {
-			input.removeEventListener("input", save);
-		});
-	});
+			input.addEventListener("input", save);
+			return () => {
+				input.removeEventListener("input", save);
+			};
+		},
+	);
 
 	const save = debounce(() => {
 		if (!enabled) {
@@ -41,25 +41,25 @@ const AutosaveButton: ComponentType<{ context?: ExtraButtonContext; key: string;
 
 		if (input.value.length > 0) {
 			console.log("Autosave");
-			localStorage.setItem(key, input.value);
+			localStorage.setItem(key(), input.value);
 		} else {
-			localStorage.removeItem(key);
+			localStorage.removeItem(key());
 		}
 	}, 1000);
 
-	let enabled = $signal(true);
+	const [enabled, setEnabled] = createSignal(true);
 
 	const load = () => {
 		const input = props.context?.input;
 		if (!input) {
 			return;
 		}
-		input.value = localStorage.getItem(key) ?? "";
+		input.value = localStorage.getItem(key()) ?? "";
 	};
 
 	return (
 		<>
-			<Show when={saveExists}>
+			<Show when={saveExists()}>
 				<button type="button" class="btn action-btn" title="Load existing autosave" onClick={load}>
 					<LucideDownload />
 				</button>
@@ -67,10 +67,10 @@ const AutosaveButton: ComponentType<{ context?: ExtraButtonContext; key: string;
 			<button
 				type="button"
 				class="btn action-btn"
-				title={`Autosave is ${enabled ? "enabled" : "disabled"}`}
-				onClick={() => (enabled = !enabled)}
+				title={`Autosave is ${enabled() ? "enabled" : "disabled"}`}
+				onClick={() => setEnabled((e) => !e)}
 			>
-				{enabled ? <LucideSave /> : <LucideSaveOff />}
+				{enabled() ? <LucideSave /> : <LucideSaveOff />}
 			</button>
 		</>
 	);

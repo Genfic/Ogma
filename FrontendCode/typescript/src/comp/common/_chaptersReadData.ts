@@ -1,22 +1,28 @@
 import { GetApiChaptersRead } from "@g/paths-public";
-import { createResource, type InitializedResourceReturn } from "solid-js";
+import type { Accessor } from "solid-js";
+import { createRoot, createSignal, onSettled } from "solid-js";
 
-let resource: InitializedResourceReturn<Set<number>, number>;
+/**
+ * Module-level singleton on purpose: every chapter element of a story reads
+ * the same set. The signal lives in a detached root so it survives any single
+ * element's disposal; the fetch runs once, on first use.
+ */
+const [getChaptersRead, setChaptersRead] = createRoot(() => createSignal<Set<number>>(new Set()));
 
-export const useChaptersRead = (storyId: number) => {
-	if (resource) {
-		return resource;
-	}
-	resource = createResource(
-		() => storyId,
-		async (id: number) => {
-			const res = await GetApiChaptersRead(id);
-			if (!res.ok) {
-				return new Set<number>();
-			}
-			return new Set(res.data);
-		},
-		{ initialValue: new Set<number>() },
-	);
-	return resource;
+let storyId = 0;
+let fetched = false;
+
+export const useChaptersRead = (id: Accessor<number>) => {
+	onSettled(() => {
+		storyId = id();
+		if (fetched) {
+			return;
+		}
+		fetched = true;
+		void (async () => {
+			const res = await GetApiChaptersRead(storyId);
+			setChaptersRead(res.ok ? new Set(res.data) : new Set<number>());
+		})();
+	});
+	return [getChaptersRead, setChaptersRead] as const;
 };

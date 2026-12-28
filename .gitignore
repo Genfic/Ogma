@@ -73,3 +73,6 @@ Ogma3/wwwroot/lib/admin/
 
 .backups/
 .secrets/
+FrontendCode/.playwright-cli/
+FrontendCode/.playwright-cli/
+.playwright-cli/

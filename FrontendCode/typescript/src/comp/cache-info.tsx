@@ -1,14 +1,13 @@
 import { DeleteAdminApiCache, GetAdminApiCache } from "@g/paths-internal";
 import { responseErrorMessage } from "@h/error-helpers";
 import { component } from "@h/web-components";
-import type { ComponentType } from "solid-element";
-import { createResource, Match, Switch } from "solid-js";
+import { type Component, createMemo, createSignal, Match, refresh, Switch } from "solid-js";
 import css from "./cache-info.css";
 
-const CacheInfo: ComponentType<{ csrf: string }> = (props) => {
-	let primed = $signal(false);
+const CacheInfo: Component<{ csrf: string }> = (props) => {
+	const [primed, setPrimed] = createSignal(false);
 
-	const [cacheCount, { refetch }] = createResource(async () => {
+	const cacheCount = createMemo(async () => {
 		const res = await GetAdminApiCache();
 
 		if (!res.ok) {
@@ -21,7 +20,7 @@ const CacheInfo: ComponentType<{ csrf: string }> = (props) => {
 
 	let timer: ReturnType<typeof setTimeout>;
 	const mouseLeft = () => {
-		timer = setTimeout(() => (primed = false), 500);
+		timer = setTimeout(() => setPrimed(false), 500);
 	};
 	const mouseEntered = () => {
 		clearTimeout(timer);
@@ -31,12 +30,12 @@ const CacheInfo: ComponentType<{ csrf: string }> = (props) => {
 		if (confirm("Are you sure?")) {
 			const res = await DeleteAdminApiCache({ RequestVerificationToken: props.csrf });
 			if (res.ok) {
-				await refetch();
+				await refresh(cacheCount);
 			} else {
 				console.error("Failed to purge cache:", res);
 			}
 		} else {
-			primed = false;
+			setPrimed(false);
 		}
 	};
 
@@ -47,19 +46,19 @@ const CacheInfo: ComponentType<{ csrf: string }> = (props) => {
 				<strong>{cacheCount()}</strong> elements in the cache
 			</span>
 			<Switch>
-				<Match when={primed}>
+				<Match when={primed()}>
 					<button
 						type="button"
 						class="purge"
 						onClick={purge}
-						onmouseleave={mouseLeft}
-						onmouseenter={mouseEntered}
+						onMouseLeave={mouseLeft}
+						onMouseEnter={mouseEntered}
 					>
 						Purge
 					</button>
 				</Match>
-				<Match when={!primed}>
-					<button type="button" class="prime" onClick={() => (primed = true)}>
+				<Match when={!primed()}>
+					<button type="button" class="prime" onClick={() => setPrimed(true)}>
 						Prime
 					</button>
 				</Match>

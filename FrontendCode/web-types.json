@@ -369,15 +369,6 @@
 					}
 				},
 				{
-					"name": "o-notifications-button",
-					"description": "Custom element <o-notifications-button> defined in typescript/src/comp/notifications-button.tsx",
-					"attributes": [],
-					"source": {
-						"module": "./typescript/src/comp/notifications-button.tsx",
-						"symbol": "o-notifications-button"
-					}
-				},
-				{
 					"name": "o-password-toggle",
 					"description": "Custom element <o-password-toggle> defined in typescript/src/comp/password-input.tsx",
 					"attributes": [],

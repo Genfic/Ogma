@@ -1,25 +1,23 @@
 import {
-	DeleteApiNotificationsAll as deleteAllNotifications,
 	DeleteApiNotifications as deleteNotification,
+	DeleteApiNotificationsAll as deleteAllNotifications,
 	GetApiNotifications as getNotifications,
 } from "@g/paths-public";
 import { toCurrentTimezone } from "@h/date-helpers";
 import { $id } from "@h/dom";
+import { require200 } from "@h/error-helpers";
 import { long } from "@h/tinytime-templates";
+import { renderIsland } from "@h/web-components";
 import LucideTrash2 from "icon:lucide:trash-2";
-import { createResource, For, Match, Switch } from "solid-js";
-import { render } from "solid-js/web";
+import { createStore, For, refresh } from "solid-js";
+import { DataBoundary } from "./comp/common/_data-boundary";
 
 const parent = $id("notifications");
 
 const Notifications = () => {
-	const [notifications, { refetch, mutate }] = createResource(async () => {
-		const res = await getNotifications();
-		if (!res.ok) {
-			throw new Error(res.statusText);
-		}
-		return res.data;
-	});
+	const [notifications, setNotifications] = createStore(async () => {
+		return require200(await getNotifications());
+	}, []);
 	const csrf = parent.dataset.csrf ?? "";
 
 	const deleteNotif = async (id: number) => {
@@ -29,7 +27,7 @@ const Notifications = () => {
 		if (!res.ok) {
 			return;
 		}
-		await refetch();
+		await refresh(notifications);
 	};
 
 	const deleteAll = async () => {
@@ -39,45 +37,37 @@ const Notifications = () => {
 		if (!res.ok) {
 			return;
 		}
-		mutate([]);
+		setNotifications(() => []);
 	};
 
 	return (
-		<Switch>
-			<Match when={notifications.loading}>
-				<span class="loading">Loading...</span>
-			</Match>
-			<Match when={notifications.error}>
-				<span class="error">{notifications.error}</span>
-			</Match>
-			<Match when={notifications()}>
-				{(notifications()?.length ?? 0) <= 0 ? (
-					<h2>You're all set! The inbox is empty.</h2>
-				) : (
-					<button type="button" class="btn btn-primary" onclick={deleteAll}>
-						<LucideTrash2 />
-						Clear all
-					</button>
-				)}
-				<For each={notifications()}>
-					{(notif) => (
-						<div class="notification active-border">
-							<a class="link" href={notif.url}>
-								{notif.message}
-							</a>
-							<span class="body">{notif.body}</span>
-							<span class="time">{long.render(toCurrentTimezone(new Date(notif.dateTime)))}</span>
-							<div class="actions">
-								<button type="button" class="action-btn" onClick={[deleteNotif, notif.id]}>
-									<LucideTrash2 />
-								</button>
-							</div>
+		<DataBoundary>
+			{(notifications.length ?? 0) <= 0 ? (
+				<h2>You're all set! The inbox is empty.</h2>
+			) : (
+				<button type="button" class="btn btn-primary" onClick={deleteAll}>
+					<LucideTrash2 />
+					Clear all
+				</button>
+			)}
+			<For each={notifications}>
+				{(notif) => (
+					<div class="notification active-border">
+						<a class="link" href={notif.url}>
+							{notif.message}
+						</a>
+						<span class="body">{notif.body}</span>
+						<span class="time">{long.render(toCurrentTimezone(new Date(notif.dateTime)))}</span>
+						<div class="actions">
+							<button type="button" class="action-btn" onClick={() => deleteNotif(notif.id)}>
+								<LucideTrash2 />
+							</button>
 						</div>
-					)}
-				</For>
-			</Match>
-		</Switch>
+					</div>
+				)}
+			</For>
+		</DataBoundary>
 	);
 };
 
-render(() => <Notifications />, parent);
+renderIsland("notifications", () => <Notifications />, parent);

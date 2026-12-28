@@ -1,9 +1,10 @@
 import { GetApiInviteCodes, PostApiInviteCodes } from "@g/paths-public";
 import type { InviteCodeDto } from "@g/types-public";
 import { $id } from "@h/dom";
-import { responseErrorMessage } from "@h/error-helpers";
-import { createResource, For, Match, Switch } from "solid-js";
-import { render } from "solid-js/web";
+import { require200, responseErrorMessage } from "@h/error-helpers";
+import { renderIsland } from "@h/web-components";
+import { createStore, For } from "solid-js";
+import { DataBoundary } from "../comp/common/_data-boundary";
 import { InviteCode } from "../comp/common/_invite-code";
 
 const parent = $id("invite-codes-app");
@@ -12,22 +13,15 @@ const csrf = parent.dataset.csrf ?? "";
 const max = Number.parseInt(parent.dataset.max ?? "0", 10);
 
 const InviteCodes = () => {
-	const [codes, { mutate }] = createResource<InviteCodeDto[]>(
-		async () => {
-			const res = await GetApiInviteCodes();
-			if (!res.ok) {
-				throw new Error(res.statusText);
-			}
-			return res.data;
-		},
-		{ initialValue: [] },
-	);
+	const [codes, setCodes] = createStore<InviteCodeDto[]>(async () => {
+		return require200(await GetApiInviteCodes());
+	}, []);
 
 	const createCode = async () => {
 		const res = await PostApiInviteCodes({ RequestVerificationToken: csrf });
 
 		if (res.ok) {
-			mutate((prev) => [res.data, ...prev]);
+			setCodes((draft) => [res.data, ...draft]);
 		} else {
 			console.error(responseErrorMessage(res));
 		}
@@ -36,25 +30,16 @@ const InviteCodes = () => {
 	return (
 		<>
 			<button type="button" class="btn btn-primary btn-block" onClick={createCode}>
-				Issue code ({codes().length}/{max})
+				Issue code ({codes.length}/{max})
 			</button>
 
-			<Switch>
-				<Match when={codes.loading}>
-					<span class="spinner-grow spinner-grow-sm" aria-hidden="true" />
-					Loading...
-				</Match>
-				<Match when={codes.error}>
-					<span class="error">{codes.error}</span>
-				</Match>
-				<Match when={codes()}>
-					<ul class="items-list">
-						<For each={codes()}>{(code) => <InviteCode code={code} />}</For>
-					</ul>
-				</Match>
-			</Switch>
+			<DataBoundary loading={<span class="spinner-grow spinner-grow-sm" aria-hidden="true" />}>
+				<ul class="items-list">
+					<For each={codes}>{(code) => <InviteCode code={code} />}</For>
+				</ul>
+			</DataBoundary>
 		</>
 	);
 };
 
-render(() => <InviteCodes />, parent);
+renderIsland("account/invite-codes", () => <InviteCodes />, parent);

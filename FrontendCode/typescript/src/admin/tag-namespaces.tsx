@@ -7,15 +7,14 @@ import {
 } from "@g/paths-public";
 import type { TagNamespaceDto } from "@g/types-public";
 import { $id } from "@h/dom";
-import { responseErrorMessage } from "@h/error-helpers";
+import { errorDetail, require200, responseErrorMessage } from "@h/error-helpers";
 import { getFormData } from "@h/form-helpers";
 import { strippedHexColor } from "@h/valibot-schemas";
+import { renderIsland } from "@h/web-components";
 import LucidePencil from "icon:lucide:pencil";
 import LucideTags from "icon:lucide:tags";
 import LucideTrash2 from "icon:lucide:trash-2";
-import { createResource, createSignal, For, Match, Show, Switch } from "solid-js";
-import { createStore } from "solid-js/store";
-import { render } from "solid-js/web";
+import { createSignal, createStore, Errored, For, Loading, refresh, Show } from "solid-js";
 import * as v from "valibot";
 import { StyledElement } from "../comp/common/_styled";
 import styles from "./tag-namespaces.css";
@@ -55,31 +54,32 @@ const emptyNamespace = (): FormNamespace => ({
 });
 
 const TagNamespaces = () => {
-	const [namespaces, { refetch }] = createResource(async () => {
-		const res = await GetApiTagnamespaces();
-		if (!res.ok) {
-			throw new Error(res.statusText);
-		}
-		return res.data.map((ns) => ({ ...ns, color: ns.color === null ? null : `#${ns.color}` }));
-	});
+	const [namespaces] = createStore(async () => {
+		return require200(await GetApiTagnamespaces()).map((ns) => ({
+			...ns,
+			color: ns.color === null ? null : `#${ns.color}`,
+		}));
+	}, []);
 
 	const [form, setForm] = createStore<FormNamespace>(emptyNamespace());
 	const [errors, setErrors] = createSignal<string[]>([]);
 
 	const cancelEdit = () => {
-		setForm(emptyNamespace());
+		setForm((draft) => Object.assign(draft, emptyNamespace()));
 	};
 
 	const editNamespace = (ns: TagNamespaceView) => {
 		window.scrollTo({ top: 0, behavior: "smooth" });
-		setForm({
-			id: ns.id,
-			name: ns.name,
-			slug: ns.slug,
-			alias: ns.alias,
-			color: ns.color ?? DefaultColor,
-			description: ns.description,
-		});
+		setForm((draft) =>
+			Object.assign(draft, {
+				id: ns.id,
+				name: ns.name,
+				slug: ns.slug,
+				alias: ns.alias,
+				color: ns.color ?? DefaultColor,
+				description: ns.description,
+			}),
+		);
 	};
 
 	const deleteNamespace = async (ns: TagNamespaceView) => {
@@ -102,7 +102,7 @@ const TagNamespaces = () => {
 			cancelEdit();
 		}
 
-		await refetch();
+		await refresh(namespaces);
 	};
 
 	const saveNamespace = async (ev: SubmitEvent) => {
@@ -136,13 +136,13 @@ const TagNamespaces = () => {
 			return;
 		}
 
-		await refetch();
+		await refresh(namespaces);
 		cancelEdit();
 	};
 
 	return (
 		<>
-			<form id="tag-namespace" class="auto" method="post" onsubmit={saveNamespace}>
+			<form id="tag-namespace" class="auto" method="post" onSubmit={saveNamespace}>
 				<label for="tns-name">Name</label>
 				<input
 					id="tns-name"
@@ -152,7 +152,7 @@ const TagNamespaces = () => {
 					minlength={Ns.MinNameLength}
 					maxlength={Ns.MaxNameLength}
 					required
-					prop:value={form.name}
+					value={form.name}
 				/>
 
 				<label for="tns-slug">Slug</label>
@@ -163,7 +163,7 @@ const TagNamespaces = () => {
 					class="o-form-control"
 					maxlength={Ns.MaxSlugLength}
 					placeholder="Derived from the name if left empty"
-					prop:value={form.slug ?? ""}
+					value={form.slug ?? ""}
 				/>
 
 				<label for="tns-alias">Alias</label>
@@ -173,7 +173,7 @@ const TagNamespaces = () => {
 					name="alias"
 					class="o-form-control"
 					maxlength={Ns.MaxAliasLength}
-					prop:value={form.alias ?? ""}
+					value={form.alias ?? ""}
 				/>
 
 				<label for="tns-color">Color</label>
@@ -182,7 +182,7 @@ const TagNamespaces = () => {
 					type="color"
 					name="color"
 					class="o-form-control"
-					prop:value={form.color ?? DefaultColor}
+					value={form.color ?? DefaultColor}
 				/>
 
 				<label for="tns-description">Description</label>
@@ -191,11 +191,11 @@ const TagNamespaces = () => {
 					name="description"
 					class="o-form-control"
 					maxlength={Ns.MaxDescLength}
-					prop:value={form.description ?? ""}
+					value={form.description ?? ""}
 				/>
 
 				<Show when={form.id}>
-					<input type="hidden" name="id" prop:value={form.id} />
+					<input type="hidden" name="id" value={form.id} />
 				</Show>
 
 				<div class="form-row">
@@ -203,7 +203,7 @@ const TagNamespaces = () => {
 						{form.id ? "Edit" : "Add"}
 					</button>
 					<Show when={form.id}>
-						<button class="btn btn-secondary" type="button" onclick={cancelEdit}>
+						<button class="btn btn-secondary" type="button" onClick={cancelEdit}>
 							Cancel
 						</button>
 					</Show>
@@ -220,17 +220,17 @@ const TagNamespaces = () => {
 
 			<br />
 
-			<Switch>
-				<Match when={namespaces.loading}>
+			<Loading
+				fallback={
 					<button class="btn btn-primary" type="button" disabled>
 						<span class="spinner-grow spinner-grow-sm" aria-hidden="true" />
 						Loading...
 					</button>
-				</Match>
-				<Match when={namespaces.error}>{String(namespaces.error)}</Match>
-				<Match when={namespaces}>
+				}
+			>
+				<Errored fallback={(err) => <span class="error">{errorDetail(err)}</span>}>
 					<ul class="items-list namespaces">
-						<For each={namespaces()}>
+						<For each={namespaces}>
 							{(ns) => (
 								<li>
 									<div class="deco" style={ns.color ? { "background-color": ns.color } : undefined} />
@@ -255,10 +255,10 @@ const TagNamespaces = () => {
 										{ns.tagCount}
 									</span>
 									<div class="actions">
-										<button type="button" class="action" onclick={[deleteNamespace, ns]}>
+										<button type="button" class="action" onClick={() => deleteNamespace(ns)}>
 											<LucideTrash2 />
 										</button>
-										<button type="button" class="action" onclick={[editNamespace, ns]}>
+										<button type="button" class="action" onClick={() => editNamespace(ns)}>
 											<LucidePencil />
 										</button>
 									</div>
@@ -266,11 +266,11 @@ const TagNamespaces = () => {
 							)}
 						</For>
 					</ul>
-				</Match>
-			</Switch>
+				</Errored>
+			</Loading>
 		</>
 	);
 };
 
 const S = StyledElement(TagNamespaces, styles);
-render(() => <S />, parent);
+renderIsland("tag-namespaces", () => <S />, parent);

@@ -1,14 +1,14 @@
 import { clamp, normalize } from "@h/math-helpers";
 import { component } from "@h/web-components";
+import type { ComponentType } from "@solidjs/element";
 import type { Empty } from "@t/utils";
-import type { ComponentType } from "solid-element";
-import { onCleanup, onMount } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
 import css from "./read-progress.css";
 
 const ReadProgress: ComponentType<Empty> = (_, { element }) => {
-	let progress = $signal(0);
-	let ticking = $signal(false);
-	let read = $signal(false);
+	const [progress, setProgress] = createSignal(0);
+	const [ticking, setTicking] = createSignal(false);
+	const [read, setRead] = createSignal(false);
 
 	const updateProgress = () => {
 		const parent = element.parentElement;
@@ -17,38 +17,39 @@ const ReadProgress: ComponentType<Empty> = (_, { element }) => {
 		const containerHeight = parent.offsetTop + parent.offsetHeight;
 		const maxHeight = Math.max(containerHeight - window.innerHeight, 0);
 
-		progress = 1 - clamp(normalize(percent, 0, maxHeight));
+		// Reads lag writes under Solid 2's staged writes: compare the local, not the signal.
+		const next = 1 - clamp(normalize(percent, 0, maxHeight));
+		setProgress(next);
 
-		if (progress >= 1 && !read) {
-			read = true;
+		if (next >= 1 && !read()) {
+			setRead(true);
 			element.dispatchEvent(new CustomEvent("read"));
 		}
 	};
 
 	const handleScroll = () => {
-		if (!ticking) {
+		if (!ticking()) {
 			window.requestAnimationFrame(() => {
 				updateProgress();
-				ticking = false;
+				setTicking(false);
 			});
-			ticking = true;
+			setTicking(true);
 		}
 	};
 
 	const handleResize = () => updateProgress();
 
-	onMount(() => {
+	onSettled(() => {
 		document.addEventListener("scroll", handleScroll);
 		window.addEventListener("resize", handleResize);
 		updateProgress();
+		return () => {
+			document.removeEventListener("scroll", handleScroll);
+			window.removeEventListener("resize", handleResize);
+		};
 	});
 
-	onCleanup(() => {
-		document.removeEventListener("scroll", handleScroll);
-		window.removeEventListener("resize", handleResize);
-	});
-
-	return <div class="bar" style={{ width: `${progress * 100}%` }} />;
+	return <div class="bar" style={{ width: `${progress() * 100}%` }} />;
 };
 
 component("o-read-progress", {}, ReadProgress, css);

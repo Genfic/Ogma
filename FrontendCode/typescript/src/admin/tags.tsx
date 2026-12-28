@@ -9,16 +9,15 @@ import {
 } from "@g/paths-public";
 import type { TagDto } from "@g/types-public";
 import { $id, $target } from "@h/dom";
-import { responseErrorMessage } from "@h/error-helpers";
+import { require200, responseErrorMessage } from "@h/error-helpers";
 import { getFormData } from "@h/form-helpers";
-import clsx from "clsx";
+import { renderIsland } from "@h/web-components";
 import { compact, sortBy } from "es-toolkit";
 import LucidePencil from "icon:lucide:pencil";
 import LucideTrash2 from "icon:lucide:trash2";
-import { createResource, createSignal, For, Match, Show, Switch } from "solid-js";
-import { createStore } from "solid-js/store";
-import { render } from "solid-js/web";
+import { createSignal, createStore, For, refresh, Show } from "solid-js";
 import * as v from "valibot";
+import { DataBoundary } from "../comp/common/_data-boundary";
 import { StyledElement } from "../comp/common/_styled";
 import styles from "./tags.css";
 
@@ -48,22 +47,17 @@ const EmptyTag = {
 } satisfies FormTag;
 
 const Tags = () => {
-	const [namespaces] = createResource(async () => {
-		const res = await GetTagNamespaces();
-		return res.data;
-	});
+	const [namespaces] = createStore(async () => {
+		return require200(await GetTagNamespaces());
+	}, []);
 
-	const [tags, { refetch }] = createResource(async () => {
-		const res = await GetApiTagsAll();
-		if (!res.ok) {
-			throw new Error(responseErrorMessage(res));
-		}
-		return sortBy(res.data, ["namespaceName", "name"]);
-	});
+	const [tags] = createStore(async () => {
+		return sortBy(require200(await GetApiTagsAll()), ["namespaceName", "name"]);
+	}, []);
 
 	const [form, setForm] = createStore<FormTag>(EmptyTag);
 	const [bulk, setBulk] = createSignal(false);
-	let jsonBulk = $signal("");
+	const [jsonBulk, setJsonBulk] = createSignal("");
 	const [errors, setErrors] = createSignal<string[]>([]);
 	const [filter, setFilter] = createSignal<string | null>(null);
 
@@ -74,18 +68,18 @@ const Tags = () => {
 				setErrors((e) => [...e, responseErrorMessage(res)]);
 				return;
 			}
-			await refetch();
+			await refresh(tags);
 		}
 	};
 
 	const editTag = (t: TagDto) => {
-		const ns = namespaces()?.find((n) => n.name === t.namespaceName)?.value;
+		const ns = namespaces.find((n) => n.name === t.namespaceName)?.value;
 		window.scrollTo({ top: 0, behavior: "smooth" });
-		setForm({ ...t, namespace: ns });
+		setForm((draft) => Object.assign(draft, t, { namespace: ns }));
 	};
 
 	const cancelEdit = () => {
-		setForm({ name: "", namespace: null, description: null, id: undefined });
+		setForm((draft) => Object.assign(draft, { name: "", namespace: null, description: null, id: undefined }));
 	};
 
 	const createTag = async (ev: SubmitEvent) => {
@@ -114,20 +108,20 @@ const Tags = () => {
 			return;
 		}
 
-		await refetch();
+		await refresh(tags);
 		cancelEdit();
 	};
 
 	const createBulkTag = async (ev: SubmitEvent) => {
 		ev.preventDefault();
 
-		const { success, issues, output: data } = v.safeParse(bulkSchema, JSON.parse(jsonBulk));
+		const { success, issues, output: data } = v.safeParse(bulkSchema, JSON.parse(jsonBulk()));
 		if (!success) {
 			setErrors((e) => [...e, ...issues.map((i) => i.message)]);
 			return;
 		}
 
-		const nsNames = new Set(["", ...(namespaces()?.map((n) => n.name.toLowerCase()) ?? [])]);
+		const nsNames = new Set(["", ...namespaces.map((n) => n.name.toLowerCase())]);
 		const dataNamespaces = new Set(Object.keys(data).map((n) => n.toLowerCase()));
 
 		const difference = dataNamespaces.difference(nsNames);
@@ -136,13 +130,13 @@ const Tags = () => {
 			return;
 		}
 
-		const res = await PostApiTagsBulk({ json: jsonBulk }, headers);
+		const res = await PostApiTagsBulk({ json: jsonBulk() }, headers);
 		if (!res.ok) {
 			setErrors((e) => [...e, responseErrorMessage(res)]);
 			return;
 		}
 
-		await refetch();
+		await refresh(tags);
 		$target<HTMLTextAreaElement>(ev).value = "";
 	};
 
@@ -155,7 +149,7 @@ const Tags = () => {
 	};
 
 	const filtered = () =>
-		tags()?.filter((t) => {
+		tags.filter((t) => {
 			const f = filter();
 			if (f == null) {
 				return true;
@@ -173,23 +167,28 @@ const Tags = () => {
 	};
 
 	return (
-		<>
+		<DataBoundary
+			loading={
+				<button class="btn btn-primary" type="button" disabled>
+					<span class="spinner-grow spinner-grow-sm" aria-hidden="true" />
+					Loading...
+				</button>
+			}
+		>
 			<Show when={compact(errors()).length > 0}>
 				<ul class="errors">
-					{compact(errors()).map((e) => (
-						<li>{e}</li>
-					))}
+					<For each={compact(errors())}>{(e) => <li>{e}</li>}</For>
 				</ul>
 			</Show>
 			<Show when={!bulk()}>
-				<form id="tag" class="auto" method="post" onsubmit={createTag}>
+				<form id="tag" class="auto" method="post" onSubmit={createTag}>
 					<label for="tag-name">Name</label>
 					<input
 						id="tag-name"
 						type="text"
 						class="o-form-control"
 						name="name"
-						prop:value={form.name}
+						value={form.name}
 						minlength={TagConfig.MinNameLength}
 						maxlength={TagConfig.MaxNameLength}
 					/>
@@ -200,16 +199,16 @@ const Tags = () => {
 						type="text"
 						class="o-form-control"
 						name="description"
-						prop:value={form.description}
+						value={form.description ?? ""}
 						maxlength={TagConfig.MaxDescLength}
 					/>
 
 					<label for="tag-namespace">Namespace</label>
-					<select id="tag-namespace" class="o-form-control" name="namespace" prop:value={form.namespace}>
+					<select id="tag-namespace" class="o-form-control" name="namespace" value={form.namespace ?? ""}>
 						<option value="" selected>
 							None
 						</option>
-						<For each={namespaces()}>{({ value, name }) => <option value={value}>{name}</option>}</For>
+						<For each={namespaces}>{(ns) => <option value={ns.value}>{ns.name}</option>}</For>
 					</select>
 
 					<Show when={form.id}>
@@ -221,7 +220,7 @@ const Tags = () => {
 							{form.id ? "Edit" : "Add"}
 						</button>
 						<Show when={form.id}>
-							<button type="reset" class="btn btn-secondary" onclick={cancelEdit}>
+							<button type="reset" class="btn btn-secondary" onClick={cancelEdit}>
 								Cancel
 							</button>
 						</Show>
@@ -231,7 +230,7 @@ const Tags = () => {
 			<Show when={bulk()}>
 				<form id="tag-bulk" class="auto" method="post" onSubmit={createBulkTag}>
 					<label for="tag-desc">Description</label>
-					<textarea onChange={(e) => (jsonBulk = e.currentTarget.value)} rows={10} />
+					<textarea onChange={(e) => setJsonBulk(e.currentTarget.value)} rows={10} />
 					<button type="submit" class="btn btn-primary">
 						Submit
 					</button>
@@ -242,59 +241,46 @@ const Tags = () => {
 				Toggle bulk editor
 			</button>
 
-			<Switch>
-				<Match when={namespaces.loading}>
-					<button class="btn btn-primary" type="button" disabled>
-						<span class="spinner-grow spinner-grow-sm" aria-hidden="true" />
-						Loading...
-					</button>
-				</Match>
-				<Match when={tags}>
-					<div class="tabs">
-						{["None", ...(namespaces()?.map((n) => n.name) ?? [])]?.map((n) => (
-							<button
-								type="button"
-								class={clsx("tab", active(n) && "active")}
-								onClick={[changeFilter, n]}
-							>
-								{n}
-							</button>
-						))}
-					</div>
-					<ul class="items-list">
-						<For each={filtered()}>
-							{(t) => (
-								<li>
-									<div
-										class="deco"
-										style={{
-											"background-color":
-												(t.namespaceColor && `#${t.namespaceColor}`) ?? undefined,
-										}}
-									/>
-									<div class="main">
-										<h3 class="name" title={t.slug}>
-											{t.name}
-										</h3>
-										<span class="desc">{t.description}</span>
-									</div>
-									<div class="actions">
-										<button type="button" class="action" onclick={[deleteTag, t]}>
-											<LucideTrash2 />
-										</button>
-										<button type="button" class="action" onclick={[editTag, t]}>
-											<LucidePencil />
-										</button>
-									</div>
-								</li>
-							)}
-						</For>
-					</ul>
-				</Match>
-			</Switch>
-		</>
+			<div class="tabs">
+				<For each={["None", ...namespaces.map((n) => n.name)]}>
+					{(n) => (
+						<button type="button" class={["tab", active(n) && "active"]} onClick={() => changeFilter(n)}>
+							{n}
+						</button>
+					)}
+				</For>
+			</div>
+			<ul class="items-list">
+				<For each={filtered()}>
+					{(t) => (
+						<li>
+							<div
+								class="deco"
+								style={{
+									"background-color": (t.namespaceColor && `#${t.namespaceColor}`) ?? undefined,
+								}}
+							/>
+							<div class="main">
+								<h3 class="name" title={t.slug}>
+									{t.name}
+								</h3>
+								<span class="desc">{t.description}</span>
+							</div>
+							<div class="actions">
+								<button type="button" class="action" onClick={() => deleteTag(t)}>
+									<LucideTrash2 />
+								</button>
+								<button type="button" class="action" onClick={() => editTag(t)}>
+									<LucidePencil />
+								</button>
+							</div>
+						</li>
+					)}
+				</For>
+			</ul>
+		</DataBoundary>
 	);
 };
 
 const S = StyledElement(Tags, styles);
-render(() => <S />, parent);
+renderIsland("tags", () => <S />, parent);

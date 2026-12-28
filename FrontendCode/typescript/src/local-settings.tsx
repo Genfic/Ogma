@@ -1,16 +1,12 @@
 import { $id } from "@h/dom";
+import { renderIsland } from "@h/web-components";
 import { makePersisted } from "@solid-primitives/storage";
-import { createEffect, createSignal } from "solid-js";
-import { render } from "solid-js/web";
+import { createSignal } from "solid-js";
 
 const LocalSettings = () => {
 	const [getCollapseDeleted, setCollapseDeleted] = makePersisted(createSignal(false), {
 		name: "collapse-deleted",
 		storage: localStorage,
-	});
-
-	createEffect(() => {
-		getCollapseDeleted();
 	});
 
 	const toggleCollapseDeleted = () => {
@@ -21,7 +17,7 @@ const LocalSettings = () => {
 		<>
 			<dt>Collapse deleted comments</dt>
 			<dd>
-				<button type="button" onClick={toggleCollapseDeleted} classList={{ on: getCollapseDeleted() ?? false }}>
+				<button type="button" onClick={toggleCollapseDeleted} class={{ on: getCollapseDeleted() ?? false }}>
 					{getCollapseDeleted() ? "on" : "off"}
 				</button>
 			</dd>
@@ -29,4 +25,4 @@ const LocalSettings = () => {
 	);
 };
 
-render(() => <LocalSettings />, $id("local-settings"));
+renderIsland("local-settings", () => <LocalSettings />, $id("local-settings"));

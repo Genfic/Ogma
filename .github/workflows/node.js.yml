@@ -29,3 +29,9 @@ jobs:
       - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun run css
       - run: bun run js
+      - name: Lint
+        run: bun run lint
+      - name: Typecheck
+        run: bun run js:typecheck
+      - name: Test
+        run: bun test --conditions browser --conditions development

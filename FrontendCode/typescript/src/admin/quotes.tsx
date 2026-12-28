@@ -1,16 +1,16 @@
 import { DeleteApiQuotes, GetAllQuotes, PostApiQuotes, PostApiQuotesJson, PutApiQuotes } from "@g/paths-public";
 import type { FullQuoteDto } from "@g/types-public";
 import { $id } from "@h/dom";
-import { responseErrorMessage } from "@h/error-helpers";
+import { require200, responseErrorMessage } from "@h/error-helpers";
 import { getFormData } from "@h/form-helpers";
 import { makeEmpty } from "@h/type-helpers";
+import { renderIsland } from "@h/web-components";
 import LucidePencil from "icon:lucide:pencil";
 import LucidePlus from "icon:lucide:plus";
 import LucideTrash2 from "icon:lucide:trash-2";
-import { createResource, For, Match, Show, Switch } from "solid-js";
-import { createStore } from "solid-js/store";
-import { render } from "solid-js/web";
+import { createSignal, createStore, For, Show } from "solid-js";
 import * as v from "valibot";
+import { DataBoundary } from "../comp/common/_data-boundary";
 import { Dialog, type DialogApi } from "../comp/common/_dialog";
 
 const parent = $id("quotes-app");
@@ -27,23 +27,20 @@ const QuoteSchema = v.object({
 type Quote = v.InferOutput<typeof QuoteSchema>;
 
 const Quotes = () => {
-	let json = $signal("");
-	let search = $signal("");
+	const [json, setJson] = createSignal("");
+	const [search, setSearch] = createSignal("");
 	const [form, setForm] = createStore<Quote>({ author: "", body: "" });
-	const dialogRef = $signal<DialogApi>();
+	const [dialogRef, setDialogRef] = createSignal<DialogApi>();
 
-	const [quotes, { mutate }] = createResource(async () => {
-		const res = await GetAllQuotes(headers);
-		return res.data;
-	});
+	const [quotes, setQuotes] = createStore(async () => {
+		return require200(await GetAllQuotes(headers));
+	}, []);
 
-	const filteredQuotes = () => {
-		const quot = quotes() ?? [];
-		return quot.filter((q) => `${q.id} ${q.author} ${q.body}`.toLowerCase().includes(search.toLowerCase()));
-	};
+	const filteredQuotes = () =>
+		quotes.filter((q) => `${q.id} ${q.author} ${q.body}`.toLowerCase().includes(search().toLowerCase()));
 
 	const fromJson = async () => {
-		const { success, issues, output } = v.safeParse(v.array(QuoteSchema), JSON.parse(json));
+		const { success, issues, output } = v.safeParse(v.array(QuoteSchema), JSON.parse(json()));
 
 		if (!success) {
 			console.error(issues);
@@ -65,13 +62,13 @@ const Quotes = () => {
 			if (!res.ok) {
 				throw new Error(responseErrorMessage(res));
 			}
-			mutate((old) => old?.filter((i) => i.id !== res.data));
+			setQuotes((draft) => draft.filter((i) => i.id !== res.data));
 		}
 	};
 
 	const openEditor = (q?: FullQuoteDto) => {
-		setForm(q ?? { author: "", body: "", id: undefined });
-		dialogRef?.open();
+		setForm((draft) => Object.assign(draft, q ?? { author: "", body: "", id: undefined }));
+		dialogRef()?.open();
 	};
 
 	const saveQuote = async (e: SubmitEvent) => {
@@ -91,21 +88,21 @@ const Quotes = () => {
 			if (!res.ok) {
 				throw new Error(responseErrorMessage(res));
 			}
-			mutate((old) => old?.map((qd) => (qd.id === id ? { id, author, body } : qd)));
+			setQuotes((draft) => draft.map((qd) => (qd.id === id ? { id, author, body } : qd)));
 		} else {
 			const res = await PostApiQuotes(data, headers);
 			if (!res.ok) {
 				throw new Error(responseErrorMessage(res));
 			}
-			mutate((old) => (old ? [res.data, ...old] : [res.data]));
+			setQuotes((draft) => [res.data, ...draft]);
 		}
 
-		setForm({ body: "", author: "", id: undefined });
+		setForm((draft) => Object.assign(draft, { body: "", author: "", id: undefined }));
 	};
 
 	return (
 		<>
-			<form class="form" onsubmit={(e) => e.preventDefault()}>
+			<form class="form" onSubmit={(e) => e.preventDefault()}>
 				<Show when={isAdmin}>
 					<details class="details">
 						<summary>Load from Json</summary>
@@ -115,7 +112,7 @@ const Quotes = () => {
 								rows="1"
 								placeholder="Json"
 								onChange={(e) => {
-									json = e.currentTarget.value;
+									setJson(e.currentTarget.value);
 								}}
 							/>
 							<button type="button" class="action-btn" onClick={fromJson}>
@@ -129,8 +126,8 @@ const Quotes = () => {
 					<input
 						type="text"
 						class="o-form-control active-border"
-						oninput={({ currentTarget }) => {
-							search = currentTarget.value;
+						onInput={({ currentTarget }) => {
+							setSearch(currentTarget.value);
 						}}
 						placeholder="Search..."
 					/>
@@ -139,54 +136,50 @@ const Quotes = () => {
 
 			<br />
 
-			<button type="button" class="btn btn-block btn-outline-primary" onclick={() => openEditor()}>
+			<button type="button" class="btn btn-block btn-outline-primary" onClick={() => openEditor()}>
 				<LucidePlus />
 				Create New
 			</button>
 
-			<Switch>
-				<Match when={quotes.loading}>Loading...</Match>
-				<Match when={quotes.error}>{quotes.error}</Match>
-				<Match when={quotes}>
-					<ul class="items-list">
-						<For each={filteredQuotes()}>
-							{(q) => (
-								<li>
-									<div class="main">
-										<span class="name">{q.body}</span>
-										<em class="desc">{q.author}</em>
-									</div>
-									<div class="actions">
-										<button type="button" class="action" onclick={[deleteQuote, q]}>
-											<LucideTrash2 />
-										</button>
-										<button type="button" class="action" onclick={[openEditor, q]}>
-											<LucidePencil />
-										</button>
-									</div>
-								</li>
-							)}
-						</For>
-					</ul>
-				</Match>
-			</Switch>
+			<DataBoundary>
+				<ul class="items-list">
+					<For each={filteredQuotes()}>
+						{(q) => (
+							<li>
+								<div class="main">
+									<span class="name">{q.body}</span>
+									<em class="desc">{q.author}</em>
+								</div>
+								<div class="actions">
+									<button type="button" class="action" onClick={() => deleteQuote(q)}>
+										<LucideTrash2 />
+									</button>
+									<button type="button" class="action" onClick={() => openEditor(q)}>
+										<LucidePencil />
+									</button>
+								</div>
+							</li>
+						)}
+					</For>
+				</ul>
+			</DataBoundary>
 
-			<Dialog ref={$set(dialogRef)} onClose={() => setForm(makeEmpty)}>
-				<form class="content form" onsubmit={saveQuote}>
+			<Dialog ref={setDialogRef} onClose={() => setForm((draft) => Object.assign(draft, makeEmpty(form)))}>
+				<form class="content form" onSubmit={saveQuote}>
 					<strong>{form?.id === null ? "Create" : "Edit"} quote</strong>
 
 					<div class="o-form-group">
 						<label for="author">Author</label>
-						<input type="text" name="author" id="author" prop:value={form.author} />
+						<input type="text" name="author" id="author" value={form.author} />
 					</div>
 
 					<div class="o-form-group">
 						<label for="body">Body</label>
-						<textarea name="body" id="body" cols="40" rows="5" prop:value={form.body} />
+						<textarea name="body" id="body" cols="40" rows="5" value={form.body} />
 					</div>
 
 					<Show when={form.id}>
-						<input type="hidden" name="id" prop:value={form.id} />
+						<input type="hidden" name="id" value={form.id} />
 					</Show>
 
 					<div class="o-form-group">
@@ -198,4 +191,4 @@ const Quotes = () => {
 	);
 };
 
-render(() => <Quotes />, parent);
+renderIsland("quotes", () => <Quotes />, parent);

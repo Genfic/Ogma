@@ -2,15 +2,14 @@ import { DeleteApiChaptersread, PostApiChaptersread } from "@g/paths-public";
 import { component } from "@h/web-components";
 import LucideEye from "icon:lucide:eye";
 import LucideEyeClosed from "icon:lucide:eye-closed";
-import type { ComponentType } from "solid-element";
+import type { Component } from "solid-js";
 import { useChaptersRead } from "./common/_chaptersReadData";
 import css from "./chapter-read.css";
 
-const ChapterRead: ComponentType<{ chapterId: number; storyId: number }> = (props) => {
-	const [getChaptersRead, { mutate }] = useChaptersRead(props.storyId);
+const ChapterRead: Component<{ chapterId: number; storyId: number }> = (props) => {
+	const [getChaptersRead, setChaptersRead] = useChaptersRead(() => props.storyId);
 
-	const isRead = () => !getChaptersRead.loading && getChaptersRead().has(props.chapterId);
-
+	const isRead = () => getChaptersRead().has(props.chapterId);
 	const markRead = async () => {
 		const client = isRead() ? DeleteApiChaptersread : PostApiChaptersread;
 		const res = await client({ story: props.storyId, chapter: props.chapterId });
@@ -18,14 +17,13 @@ const ChapterRead: ComponentType<{ chapterId: number; storyId: number }> = (prop
 			return;
 		}
 
-		mutate(new Set(res.data));
+		setChaptersRead(new Set(res.data));
 	};
 
 	return (
 		<button
 			type="button"
-			class="read-status"
-			classList={{ active: isRead() }}
+			class={["read-status", { active: isRead() }]}
 			aria-label="Chapter read status"
 			title={isRead() ? "Mark as unread" : "Mark as read"}
 			onClick={markRead}

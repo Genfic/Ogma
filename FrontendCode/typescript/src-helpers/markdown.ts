@@ -1,4 +1,4 @@
-import { HtmlSanitizer } from "@atulin/html-sanitizer";
+import { HtmlSanitizer } from "@angius/htmlsanitizer";
 import { createInlineFormatExtension } from "@h/markdown-plugins/inline-format-plugin";
 import { createMentionExtension } from "@h/markdown-plugins/mention-plugin";
 import { marked } from "marked";
@@ -30,21 +30,16 @@ sanitizer.attributeWhitelist.class = true;
 
 // Nothing this renderer produces uses inline `style` or `id`, and both are risk vectors
 // (`style` for overlay CSS, `id` for DOM clobbering).
-delete sanitizer.attributeWhitelist.style;
-delete sanitizer.attributeWhitelist.id;
+sanitizer.attributeWhitelist.style = false;
+sanitizer.attributeWhitelist.id = false;
 
-// Only schemes a Markdown link or image can legitimately need. This is what rejects
-// `javascript:`, `data:`, `file:` and friends. Relative hrefs such as `/user/name` carry no
-// scheme and are unaffected.
-sanitizer.schemaWhiteList = ["http:", "https:", "mailto:"];
-
-// The library only scheme-checks `href` and `action` (see `uriAttributes` in
-// `HtmlSanitizer.ts`), so `![x](javascript:...)` would otherwise pass unchecked.
-(
-	sanitizer as unknown as {
-		uriAttributes: Record<string, boolean>;
-	}
-).uriAttributes.src = true;
+// Only schemes a Markdown link or image can legitimately need. The library's default
+// scheme list includes `data:`, `file:` and `ftp:`, so the dangerous ones are explicitly
+// turned off here — this is what rejects `javascript:`, `data:`, `file:` and friends.
+// Relative hrefs such as `/user/name` carry no scheme and are unaffected.
+for (const scheme of ["data:", "file:", "ftp:", "m-files:", "pw:"] as const) {
+	sanitizer.schemaWhiteList[scheme] = false;
+}
 
 marked.use({
 	gfm: true,

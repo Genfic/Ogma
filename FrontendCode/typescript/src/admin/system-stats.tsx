@@ -1,9 +1,9 @@
 import { toCurrentTimezone } from "@h/date-helpers";
+import { formatBytes } from "@h/format-helpers";
 import { iso8601, long } from "@h/tinytime-templates";
 import { component } from "@h/web-components";
-import { convert } from "convert";
-import { noShadowDOM } from "solid-element";
-import { onCleanup, Show } from "solid-js";
+import { noShadowDOM } from "@solidjs/element";
+import { createSignal, onCleanup, Show } from "solid-js";
 
 type MemoryUsageDto = {
 	totalBytes: number;
@@ -24,8 +24,6 @@ type SystemResourceSnapshot = {
 
 const unavailable = "Unavailable on this platform";
 const unknown = "Unavailable";
-
-const formatBytes = (bytes: number) => convert(bytes, "bytes").to("best").toString(2);
 
 const formatPercentage = (percentage: number) => `${percentage.toFixed(1)}%`;
 
@@ -48,16 +46,16 @@ const formatAvailableOr = (usage: MemoryUsageDto | null, fallback: string) =>
 const SystemStats = () => {
 	noShadowDOM();
 
-	let snapshot = $signal<SystemResourceSnapshot>();
+	const [snapshot, setSnapshot] = createSignal<SystemResourceSnapshot>();
 
 	const eventSource = new EventSource("/admin/api/system-resources/StreamSystemResources");
 	eventSource.addEventListener("message", (event: MessageEvent<string>) => {
-		snapshot = JSON.parse(event.data);
+		setSnapshot(JSON.parse(event.data));
 	});
 	onCleanup(() => eventSource.close());
 
 	return (
-		<Show when={snapshot} fallback={<p class="monospace">Waiting for system resource data...</p>}>
+		<Show when={snapshot()} fallback={<p class="monospace">Waiting for system resource data...</p>}>
 			{(data) => {
 				const sampledAt = () => toCurrentTimezone(new Date(data().sampledAt));
 
@@ -65,7 +63,7 @@ const SystemStats = () => {
 					<>
 						<p>
 							Sampled at{" "}
-							<time class="monospace" dateTime={data().sampledAt} title={long.render(sampledAt())}>
+							<time class="monospace" datetime={data().sampledAt} title={long.render(sampledAt())}>
 								{iso8601.render(sampledAt())}
 							</time>
 						</p>

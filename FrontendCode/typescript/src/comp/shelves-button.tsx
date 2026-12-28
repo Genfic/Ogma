@@ -1,38 +1,26 @@
 import {
-	PostApiShelfStories as addToShelf,
-	GetApiShelfStoriesQuick as getQuickShelves,
-	GetApiShelfStories as getShelves,
 	DeleteApiShelfStories as removeFromShelf,
+	GetApiShelfStories as getShelves,
+	GetApiShelfStoriesQuick as getQuickShelves,
+	PostApiShelfStories as addToShelf,
 } from "@g/paths-public";
 import type { GetCurrentUserQuickShelvesResult, GetPaginatedCurrentUserShelvesResult } from "@g/types-public";
 import { useClickOutside } from "@h/click-outside";
 import { log } from "@h/logger";
 import { component } from "@h/web-components";
+import type { ComponentType } from "@solidjs/element";
 import LucideEllipsisVertical from "icon:lucide:ellipsis-vertical";
-import type { ComponentType } from "solid-element";
-import { createResource, For, type Setter, Show } from "solid-js";
+import { createSignal, createStore, For, Show, type StoreSetter } from "solid-js";
 import { Icon } from "./common/Icon";
 import sharedCss from "./shared.css";
 import css from "./shelves-button.css";
 
 type Shelf = GetPaginatedCurrentUserShelvesResult & GetCurrentUserQuickShelvesResult;
 
-const updateShelfData = (
-	currentShelves: Shelf[],
-	setShelvesFunc: Setter<Shelf[]>,
-	updatedShelfId: number,
-	containsBook: boolean,
-) => {
-	const newShelves = currentShelves.map((shelf) => {
-		if (shelf.id === updatedShelfId) {
-			return {
-				...shelf,
-				doesContainBook: containsBook,
-			};
-		}
-		return shelf;
-	});
-	setShelvesFunc(newShelves);
+const updateShelfData = (setShelvesFunc: StoreSetter<Shelf[]>, updatedShelfId: number, containsBook: boolean) => {
+	setShelvesFunc((draft) =>
+		draft.map((shelf) => (shelf.id === updatedShelfId ? { ...shelf, doesContainBook: containsBook } : shelf)),
+	);
 };
 
 const iconStyle = (shelf: Shelf) => ({
@@ -44,32 +32,25 @@ const style = (shelf: Shelf) => ({
 });
 
 const ShelvesButton: ComponentType<{ storyId: number; csrf: string }> = (props, { element }) => {
-	let more = $signal(false);
-	const page = $signal(1);
+	const [more, setMore] = createSignal(false);
+	const page = 1;
 
-	const [quickShelves, { mutate: mutateQuick }] = createResource(
-		async () => {
-			const res = await getQuickShelves(props.storyId);
-			return res.ok ? res.data : [];
-		},
-		{ initialValue: [] },
-	);
-	const [shelves, { mutate: mutateShelves }] = createResource(
-		() => more,
-		async (trigger) => {
-			if (trigger) {
-				const res = await getShelves(props.storyId, page);
-				return res.ok ? res.data : [];
-			}
+	const [quickShelves, setQuickShelves] = createStore(async () => {
+		const res = await getQuickShelves(props.storyId);
+		return res.ok ? res.data : [];
+	}, []);
+	const [shelves, setShelves] = createStore(async () => {
+		if (!more()) {
 			return [];
-		},
-		{ initialValue: [] },
-	);
+		}
+		const res = await getShelves(props.storyId, page);
+		return res.ok ? res.data : [];
+	}, []);
 
-	useClickOutside(element, () => (more = false));
+	useClickOutside(element, () => setMore(false));
 
 	const addOrRemove = async (id: number) => {
-		const allShelves = [...shelves(), ...quickShelves()];
+		const allShelves = [...shelves, ...quickShelves];
 		const exists = allShelves.some((s) => s.doesContainBook && s.id === id);
 		const send = exists ? removeFromShelf : addToShelf;
 
@@ -86,22 +67,22 @@ const ShelvesButton: ComponentType<{ storyId: number; csrf: string }> = (props, 
 		if (res.ok) {
 			const { shelfId } = res.data;
 
-			updateShelfData(quickShelves(), mutateQuick, shelfId, !exists);
-			updateShelfData(shelves(), mutateShelves, shelfId, !exists);
+			updateShelfData(setQuickShelves, shelfId, !exists);
+			updateShelfData(setShelves, shelfId, !exists);
 		} else {
 			log.error(res.statusText);
 		}
 	};
 
-	return () => (
+	return (
 		<>
-			<For each={quickShelves()}>
+			<For each={quickShelves}>
 				{(shelf) => (
 					<button
 						type="button"
 						class="shelf action-btn"
 						title={`Add to ${shelf.name}`}
-						onClick={[addOrRemove, shelf.id]}
+						onClick={() => addOrRemove(shelf.id)}
 						style={style(shelf)}
 					>
 						{shelf.iconName ? (
@@ -113,19 +94,19 @@ const ShelvesButton: ComponentType<{ storyId: number; csrf: string }> = (props, 
 				)}
 			</For>
 
-			<button type="button" title="All bookshelves" class="shelf action-btn" onClick={() => (more = !more)}>
+			<button type="button" title="All bookshelves" class="shelf action-btn" onClick={() => setMore((m) => !m)}>
 				<LucideEllipsisVertical />
 			</button>
 
-			<Show when={more}>
+			<Show when={more()}>
 				<div class="more-shelves">
-					<For each={shelves()}>
+					<For each={shelves}>
 						{(shelf) => (
 							<button
 								type="button"
 								class="shelf action-btn"
 								title={`Add to ${shelf.name}`}
-								onClick={[addOrRemove, shelf.id]}
+								onClick={() => addOrRemove(shelf.id)}
 								style={style(shelf)}
 							>
 								{shelf.iconName ? (

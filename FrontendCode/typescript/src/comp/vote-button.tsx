@@ -1,28 +1,23 @@
 import { DeleteApiVotes as deleteVote, GetApiVotes as getVotes, PostApiVotes as postVote } from "@g/paths-public";
-import { responseErrorMessage } from "@h/error-helpers";
+import { require200 } from "@h/error-helpers";
 import { log } from "@h/logger";
 import { component } from "@h/web-components";
 import IcRoundStar from "icon:ic:round-star";
 import IcRoundStarBorder from "icon:ic:round-star-border";
-import type { ComponentType } from "solid-element";
-import { createResource } from "solid-js";
+import { type Component, createStore } from "solid-js";
 import sharedCss from "./shared.css";
 import css from "./vote-button.css";
 
-const VoteButton: ComponentType<{ storyId: number; csrf: string }> = (props) => {
-	const [votes, { mutate }] = createResource(
-		() => props.storyId,
-		async (id) => {
-			const result = await getVotes(id);
-			if (result.ok) {
-				return result.data;
-			}
-			throw new Error(responseErrorMessage(result));
+const VoteButton: Component<{ storyId: number; csrf: string }> = (props) => {
+	const [votes, setVotes] = createStore(
+		async () => {
+			return require200(await getVotes(props.storyId));
 		},
+		{ didVote: false, count: 0 },
 	);
 
 	const vote = async () => {
-		const send = votes()?.didVote ? deleteVote : postVote;
+		const send = votes.didVote ? deleteVote : postVote;
 
 		const result = await send(
 			{ storyId: props.storyId },
@@ -32,22 +27,21 @@ const VoteButton: ComponentType<{ storyId: number; csrf: string }> = (props) => 
 		);
 
 		if (result.ok) {
-			mutate(result.data);
+			setVotes(() => result.data);
 		} else {
 			log.error(`Error fetching data: ${result.statusText}`);
 		}
 	};
 
-	return () => (
+	return (
 		<button
 			type="button"
-			class="votes action-btn"
-			classList={{ active: votes()?.didVote }}
+			class={["votes action-btn", { active: votes.didVote }]}
 			onClick={vote}
 			title="Give it a star!"
 		>
-			{votes()?.didVote ? <IcRoundStar /> : <IcRoundStarBorder />}
-			<span class="count">{votes()?.count ?? 0}</span>
+			{votes.didVote ? <IcRoundStar /> : <IcRoundStarBorder />}
+			<span class="count">{votes.count}</span>
 		</button>
 	);
 };

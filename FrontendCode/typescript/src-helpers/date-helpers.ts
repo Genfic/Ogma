@@ -1,3 +1,5 @@
+import { long } from "./tinytime-templates";
+
 let tzCache: string | null = null;
 
 /**
@@ -33,3 +35,10 @@ export const convertTimeZone = (date: Date, timezone: string) => {
 
 	return new Date(map.year, map.month - 1, map.day, map.hour, map.minute, map.second);
 };
+
+/**
+ * Renders a server timestamp in the user's timezone with the long
+ * day-month-year format used across comments and invite codes; empty for null.
+ */
+export const formatLocalDate = (dt: string | Date | null | undefined): string =>
+	dt ? long.render(toCurrentTimezone(new Date(dt))) : "";

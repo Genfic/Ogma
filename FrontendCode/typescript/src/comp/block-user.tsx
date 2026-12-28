@@ -1,18 +1,18 @@
-import { PostApiUsersBlock as blockUser, DeleteApiUsersBlock as unblockUser } from "@g/paths-public";
+import { DeleteApiUsersBlock as unblockUser, PostApiUsersBlock as blockUser } from "@g/paths-public";
 import { responseErrorMessage } from "@h/error-helpers";
 import { log } from "@h/logger";
 import { component } from "@h/web-components";
 import IcRoundBlock from "icon:ic:round-block";
-import type { Component } from "solid-js";
+import { Component, createSignal } from "solid-js";
 import css from "./block-user.css";
 
 const BlockUser: Component<{ userName: string; csrf: string; isBlocked: boolean }> = (props) => {
 	// noShadowDOM();
 
-	let isBlocked = $signal(props.isBlocked);
+	let [isBlocked, setIsBlocked] = createSignal(() => props.isBlocked);
 
 	const block = async () => {
-		const send = isBlocked ? unblockUser : blockUser;
+		const send = isBlocked() ? unblockUser : blockUser;
 
 		const res = await send(
 			{
@@ -24,7 +24,7 @@ const BlockUser: Component<{ userName: string; csrf: string; isBlocked: boolean 
 		);
 
 		if (res.ok) {
-			isBlocked = res.data;
+			setIsBlocked(res.data);
 		} else {
 			log.warn(responseErrorMessage(res));
 		}
@@ -33,7 +33,7 @@ const BlockUser: Component<{ userName: string; csrf: string; isBlocked: boolean 
 	return (
 		<button class="block-btn" type="button" onClick={block}>
 			<IcRoundBlock />
-			{isBlocked ? "Unblock" : "Block"}
+			{isBlocked() ? "Unblock" : "Block"}
 		</button>
 	);
 };

@@ -1,17 +1,17 @@
 import { Comment } from "@g/ctconfig";
 import { GetApiCommentsThread, GetApiPowIssue, PostApiComments, PostApiCommentsThreadLock } from "@g/paths-public";
-import type { CommentSource } from "@g/types-public";
-import { responseErrorMessage } from "@h/error-helpers";
+import { require200, responseErrorMessage } from "@h/error-helpers";
 import { minePow, type PowResult } from "@h/pow";
 import { component } from "@h/web-components";
 import { createVisibilityObserver } from "@solid-primitives/intersection-observer";
+import { noShadowDOM } from "@solidjs/element";
 import LucideCircleHelp from "icon:lucide:circle-question-mark";
 import LucideMessageSquarePlus from "icon:lucide:message-square-plus";
 import MdiLockOpenVariantOutline from "icon:mdi:lock-open-variant-outline";
 import MdiLockOutline from "icon:mdi:lock-outline";
-import { noShadowDOM } from "solid-element";
-import { createEffect, createResource, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, createStore, Show } from "solid-js";
 import { CommentList, type CommentListFunctions } from "./comments/comment-list";
+import { DataBoundary } from "./comp/common/_data-boundary";
 import css from "./comments.css";
 
 interface Props {
@@ -60,66 +60,59 @@ const pre = article(adj);
 const maxCommentLength = Comment.MaxBodyLength;
 // const minCommentLength = Comment.MinBodyLength;
 
-const getPow = async () => {
-	const res = await GetApiPowIssue();
-	if (!res.ok) {
-		throw new Error(responseErrorMessage(res));
-	}
-	return res.data;
-};
+const getPow = async () => require200(await GetApiPowIssue());
 
 const Comments = (props: Props) => {
 	noShadowDOM();
 
 	let listRef: CommentListFunctions | undefined;
 
-	let body = $signal("");
-	let powResult = $signal<PowResult & { expiry: Date; token: string }>();
+	const [body, setBody] = createSignal("");
+	const [powResult, setPowResult] = createSignal<PowResult & { expiry: Date; token: string }>();
 
-	const [threadData] = createResource(
+	const [threadData] = createStore(
 		async () => {
 			const res = await GetApiCommentsThread(props.threadId);
-			if (!res.ok) {
-				throw new Error(responseErrorMessage(res));
-			}
+			const data = require200(res);
 			const isStaff = res.headers.get("X-IsStaff")?.toLowerCase() === "true";
-			return { ...res.data, isStaff };
+			return { ...data, isStaff };
 		},
 		{
-			initialValue: {
-				perPage: 10,
-				isStaff: false,
-				isLocked: false,
-				source: "" as unknown as CommentSource,
-			},
+			perPage: 10,
+			isStaff: false,
+			isLocked: false,
+			source: "Blogpost",
 		},
 	);
 
-	let isLocked = $signal(props.isLocked);
+	const [isLocked, setIsLocked] = createSignal(() => props.isLocked);
 
-	const isStaff = $memo(threadData().isStaff);
+	const isStaff = createMemo(() => threadData.isStaff);
 
 	const initialHash = window.location.hash;
 	const hasCommentHash = /^#comment-[a-zA-Z0-9]+$/.test(initialHash);
 
-	const visibilityTrigger = $signal<Element>();
-	const visible = createVisibilityObserver({ threshold: 0.2 })($get(visibilityTrigger));
-	let listVisible = $signal(hasCommentHash);
-	createEffect(() => {
-		if (visible()) {
-			listVisible = true;
-		}
-	});
+	const [visibilityTrigger, setVisibilityTrigger] = createSignal<Element>();
+	const visible = createVisibilityObserver(visibilityTrigger, { threshold: 0.2, initialValue: false });
+	const [listVisible, setListVisible] = createSignal(hasCommentHash);
+	createEffect(
+		() => visible(),
+		(isVisible) => {
+			if (isVisible) {
+				setListVisible(true);
+			}
+		},
+	);
 
 	const textareaFocused = async () => {
-		if (powResult) {
+		if (powResult()) {
 			return;
 		}
 		const pow = await getPow();
 		const result = await minePow(pow.token, pow.difficulty);
 
 		console.log("Pow result", pow, result);
-		powResult = { ...result, expiry: pow.expiresAt, token: pow.token };
+		setPowResult({ ...result, expiry: pow.expiresAt, token: pow.token });
 	};
 
 	const handleEnterKey = async (e: KeyboardEvent) => {
@@ -133,44 +126,48 @@ const Comments = (props: Props) => {
 		await send();
 	};
 
-	let mining = $signal(false);
+	const [mining, setMining] = createSignal(false);
 	const send = async () => {
-		if (body.trim().length >= maxCommentLength) {
+		if (body().trim().length >= maxCommentLength) {
 			return;
 		}
 
-		if (!powResult || powResult.expiry < new Date()) {
-			console.log(`Pow ${powResult ? "expired" : "undefined"}, fetching new one`);
+		// Reads lag writes under Solid 2's staged writes, so the freshly mined
+		// proof is carried in a local instead of being read back from the signal.
+		let current = powResult();
+		if (!current || current.expiry < new Date()) {
+			console.log(`Pow ${current ? "expired" : "undefined"}, fetching new one`);
 			const pow = await getPow();
-			mining = true;
+			setMining(true);
 			const result = await minePow(pow.token, pow.difficulty);
-			powResult = { ...result, expiry: pow.expiresAt, token: pow.token };
+			current = { ...result, expiry: pow.expiresAt, token: pow.token };
+			setPowResult(current);
 		}
 
 		const res = await PostApiComments(
 			{
-				body: body,
+				body: body(),
 				thread: props.threadId,
-				powToken: powResult.token,
-				powNonce: powResult.nonce,
-				powHash: powResult.hash,
+				powToken: current.token,
+				powNonce: current.nonce,
+				powHash: current.hash,
 			},
 			{ RequestVerificationToken: props.csrf },
 		);
 
-		powResult = undefined;
-		mining = false;
+		setPowResult(undefined);
+		setMining(false);
 
 		if (!res.ok) {
 			return;
 		}
 
-		body = "";
+		setBody("");
 		listRef?.submitted(res.data);
 	};
 
 	const lock = async () => {
-		if (!isStaff) {
+		if (!isStaff()) {
 			return false;
 		}
 		const res = await PostApiCommentsThreadLock({ threadId: props.threadId });
@@ -178,8 +175,9 @@ const Comments = (props: Props) => {
 			console.error(responseErrorMessage(res));
 			return false;
 		}
-		isLocked = res.ok && res.data;
-		return isLocked;
+		const locked = res.ok && res.data;
+		setIsLocked(locked);
+		return locked;
 	};
 
 	return (
@@ -192,66 +190,71 @@ const Comments = (props: Props) => {
 			</Show>
 
 			<Show when={props.isLoggedIn}>
-				<Show when={isLocked}>
-					<div class="info">Thread is locked.</div>
-				</Show>
-				<Show when={!isLocked && threadData()}>
-					<form>
-						<textarea
-							class="comment-box active-border"
-							onInput={(e) => (body = e.target.value)}
-							onFocus={textareaFocused}
-							value={body}
-							onKeyUp={handleEnterKey}
-							name="body"
-							id="body"
-							rows="3"
-							aria-label="Comment"
-							placeholder={`Write ${pre} ${adj} comment...`}
-						/>
-
-						<div class="counter" classList={{ invalid: body.length >= maxCommentLength }}>
-							<div
-								class="o-progress-bar"
-								style={{ width: `${Math.min(100, 100 * (body.length / maxCommentLength))}%` }}
-							/>
-							<span>
-								{body.length} / {maxCommentLength}
-							</span>
-						</div>
-
-						<div class="buttons">
-							<button
-								type="submit"
-								classList={{ "comment-btn": true, "active-border": true, loading: mining }}
-								onClick={submit}
-								disabled={powResult === undefined}
-							>
-								<LucideMessageSquarePlus />
-								Comment
-							</button>
-							<a class="help-btn active-border" rel="noreferrer" target="_blank" href={props.mdRefRoute}>
-								<LucideCircleHelp />
-							</a>
-						</div>
-					</form>
-				</Show>
-				<Show when={threadData.loading}>Loading...</Show>
-				<Show when={threadData.error}>Error: {threadData.error}</Show>
-
-				<div class="buttons">
-					<Show when={isStaff}>
-						<button type="button" class="action-btn" classList={{ active: isLocked }} onClick={lock}>
-							{isLocked ? <MdiLockOutline /> : <MdiLockOpenVariantOutline />}
-							&nbsp;
-							{isLocked ? "Unlock" : "Lock"}
-						</button>
+				<DataBoundary>
+					<Show when={isLocked()}>
+						<div class="info">Thread is locked.</div>
 					</Show>
-				</div>
+					<Show when={!isLocked()}>
+						<form>
+							<textarea
+								class="comment-box active-border"
+								onInput={(e) => setBody(e.currentTarget.value)}
+								onFocus={textareaFocused}
+								value={body()}
+								onKeyUp={handleEnterKey}
+								name="body"
+								id="body"
+								rows="3"
+								aria-label="Comment"
+								placeholder={`Write ${pre} ${adj} comment...`}
+							/>
+
+							<div class={["counter", { invalid: body().length >= maxCommentLength }]}>
+								<div
+									class="o-progress-bar"
+									style={{ width: `${Math.min(100, 100 * (body().length / maxCommentLength))}%` }}
+								/>
+								<span>
+									{body().length} / {maxCommentLength}
+								</span>
+							</div>
+
+							<div class="buttons">
+								<button
+									type="submit"
+									class={{ "comment-btn": true, "active-border": true, loading: mining() }}
+									onClick={submit}
+									disabled={powResult() === undefined}
+								>
+									<LucideMessageSquarePlus />
+									Comment
+								</button>
+								<a
+									class="help-btn active-border"
+									rel="noreferrer"
+									target="_blank"
+									href={props.mdRefRoute}
+								>
+									<LucideCircleHelp />
+								</a>
+							</div>
+						</form>
+					</Show>
+
+					<div class="buttons">
+						<Show when={isStaff()}>
+							<button type="button" class={["action-btn", { active: isLocked() }]} onClick={lock}>
+								{isLocked() ? <MdiLockOutline /> : <MdiLockOpenVariantOutline />}
+								&nbsp;
+								{isLocked() ? "Unlock" : "Lock"}
+							</button>
+						</Show>
+					</div>
+				</DataBoundary>
 			</Show>
 
-			<div ref={$set(visibilityTrigger)}>
-				<Show when={listVisible} fallback={<p>Loading comments...</p>}>
+			<div ref={setVisibilityTrigger}>
+				<Show when={listVisible()} fallback={<p>Loading comments...</p>}>
 					<CommentList ref={(f) => (listRef = f)} id={props.threadId} />
 				</Show>
 			</div>

@@ -4,8 +4,8 @@ import { $query, $target } from "@h/dom";
 import { getThemes } from "@h/macros/get-theme-names.macro" with { type: "macro" };
 import { component } from "@h/web-components";
 import { type CookieOptions, cookieStorage, makePersisted } from "@solid-primitives/storage";
+import type { ComponentType } from "@solidjs/element";
 import { capitalize } from "es-toolkit";
-import type { ComponentType } from "solid-element";
 import { createEffect, createSignal, For } from "solid-js";
 import css from "./theme-selector.css";
 
@@ -17,7 +17,7 @@ const preferredTheme = window.matchMedia("(prefers-color-scheme: dark)").matches
 const themeLink = $query("link#theme-ph");
 
 const ThemeSelector: ComponentType<null> = (_props, { element }) => {
-	const details = $signal<HTMLDetailsElement>();
+	const [details, setDetails] = createSignal<HTMLDetailsElement>();
 
 	const [theme, setTheme] = makePersisted(createSignal<string>("system"), {
 		storage: cookieStorage,
@@ -32,20 +32,24 @@ const ThemeSelector: ComponentType<null> = (_props, { element }) => {
 		} satisfies CookieOptions,
 	});
 
-	createEffect(() => {
-		const t = theme();
-		const name = t === "system" ? preferredTheme : t;
-		themeLink.setAttribute("rel", "stylesheet");
-		themeLink.setAttribute("href", `/css/${name}.css?v=${themeMap[name]}`);
-	});
+	createEffect(
+		() => {
+			const t = theme();
+			return t === "system" ? preferredTheme : t;
+		},
+		(name) => {
+			themeLink.setAttribute("rel", "stylesheet");
+			themeLink.setAttribute("href", `/css/${name}.css?v=${themeMap[name]}`);
+		},
+	);
 
 	useClickOutside(element, () => {
-		details?.removeAttribute("open");
+		details()?.removeAttribute("open");
 	});
 
-	let stylesLoaded = $signal(false);
+	const [stylesLoaded, setStylesLoaded] = createSignal(false);
 	const onToggle = (e: ToggleEvent) => {
-		if (e.newState === "open" && !stylesLoaded) {
+		if (e.newState === "open" && !stylesLoaded()) {
 			for (const th of themes) {
 				const preloader = document.createElement("link");
 				preloader.rel = "preload";
@@ -53,26 +57,26 @@ const ThemeSelector: ComponentType<null> = (_props, { element }) => {
 				preloader.href = `/css/${th}.css?v=${themeMap[th]}`;
 				document.head.appendChild(preloader);
 			}
-			stylesLoaded = true;
+			setStylesLoaded(true);
 		}
 		if (e.newState === "closed") {
 			return;
 		}
 		const focusTarget =
-			details?.querySelector<HTMLInputElement>("input:checked") ||
-			details?.querySelector<HTMLInputElement>("input");
+			details()?.querySelector<HTMLInputElement>("input:checked") ||
+			details()?.querySelector<HTMLInputElement>("input");
 		focusTarget?.focus();
 	};
 
-	let isPointerDown = $signal(false);
+	const [isPointerDown, setIsPointerDown] = createSignal(false);
 
 	const onPointerDown = () => {
-		isPointerDown = true;
+		setIsPointerDown(true);
 		window.addEventListener(
 			"pointerup",
 			() => {
 				setTimeout(() => {
-					isPointerDown = false;
+					setIsPointerDown(false);
 				}, 0);
 			},
 			{ once: true },
@@ -80,32 +84,33 @@ const ThemeSelector: ComponentType<null> = (_props, { element }) => {
 	};
 
 	const onFocusOut = (e: FocusEvent) => {
-		if (isPointerDown) {
+		if (isPointerDown()) {
 			return;
 		}
 
 		const current = $target(e);
 
-		if (e.relatedTarget && current.contains(e.relatedTarget as HTMLElement)) {
+		if (e.relatedTarget instanceof HTMLElement && current.contains(e.relatedTarget)) {
 			return;
 		}
 
 		queueMicrotask(() => {
-			const root = current.getRootNode() as ShadowRoot | Document;
-			if (current.contains(root.activeElement)) {
+			const root = current.getRootNode();
+			const activeElement = root instanceof Document || root instanceof ShadowRoot ? root.activeElement : null;
+			if (activeElement && current.contains(activeElement)) {
 				return;
 			}
-			details?.removeAttribute("open");
+			details()?.removeAttribute("open");
 		});
 	};
 
 	return (
 		<details
 			class="dropdown"
-			ref={$set(details)}
-			ontoggle={onToggle}
-			onfocusout={onFocusOut}
-			onpointerdown={onPointerDown}
+			ref={setDetails}
+			onToggle={onToggle}
+			onFocusOut={onFocusOut}
+			onPointerDown={onPointerDown}
 		>
 			<summary aria-haspopup="true" aria-controls="theme-list" aria-label="Select theme">
 				{capitalize(theme())} theme
@@ -117,9 +122,9 @@ const ThemeSelector: ComponentType<null> = (_props, { element }) => {
 						<button
 							type="button"
 							role="option"
-							aria-selected={theme() === t}
-							classList={{ active: theme() === t }}
-							onclick={[setTheme, t]}
+							aria-selected={theme() === t ? "true" : "false"}
+							class={{ active: theme() === t }}
+							onClick={() => setTheme(t)}
 						>
 							{capitalize(t)}
 						</button>

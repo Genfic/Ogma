@@ -1,4 +1,5 @@
 import type { Component } from "solid-js";
+import { untrack } from "solid-js";
 
 interface CommentProps {
 	text: string;
@@ -10,6 +11,8 @@ interface CommentProps {
  * @param props - The component props, including the 'text' for the comment.
  * @returns A Comment DOM node.
  */
-export const Comment: Component<CommentProps> = ({ text }) => {
+export const Comment: Component<CommentProps> = (props) => {
+	// A DOM comment node is created once and never updated.
+	const text = untrack(() => props.text);
 	return document.createComment(text);
 };

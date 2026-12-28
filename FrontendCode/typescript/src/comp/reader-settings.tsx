@@ -2,10 +2,10 @@ import { CSS } from "@h/css-helpers";
 import { $query } from "@h/dom";
 import { component } from "@h/web-components";
 import { cookieStorage, makePersisted } from "@solid-primitives/storage";
+import { noShadowDOM } from "@solidjs/element";
+import type { Empty } from "@t/utils";
 import LucideSettings from "icon:lucide:settings";
-import { type ComponentType, noShadowDOM } from "solid-element";
-import { createEffect, createUniqueId } from "solid-js";
-import { createStore } from "solid-js/store";
+import { type Component, createEffect, createSignal, createStore, createUniqueId } from "solid-js";
 import { Dialog, type DialogApi } from "./common/_dialog";
 import { InputToggle } from "./common/_input-toggle";
 import css from "./reader-settings.css";
@@ -42,13 +42,13 @@ const defaults = Object.freeze(
 // and it needs to be restored
 articleBody.style.cssText = savedStyle;
 
-const ReaderSettings: ComponentType<never> = () => {
+const ReaderSettings: Component<Empty> = () => {
 	noShadowDOM();
 
 	const uid = createUniqueId();
 	const $id = (id: string) => `${uid}-${id}`;
 
-	const dialog = $signal<DialogApi>();
+	const [dialog, setDialog] = createSignal<DialogApi>();
 	const [getStore, setStore] = makePersisted(createStore({ ...defaults }), {
 		name: "reader-settings",
 		storage: cookieStorage,
@@ -61,39 +61,56 @@ const ReaderSettings: ComponentType<never> = () => {
 		deserialize: CSS.deserializer(cssVars),
 	});
 
-	createEffect(() => {
-		for (const [name, value] of Object.entries(getStore)) {
-			articleBody.style.setProperty(name, value);
-		}
-	});
+	createEffect(
+		() => cssVars.map((name) => [name, getStore[name]] as const),
+		(entries) => {
+			for (const [name, value] of entries) {
+				articleBody.style.setProperty(name, value ?? "");
+			}
+		},
+	);
 
 	const setVar = (name: (typeof cssVars)[number]) => {
 		return (e: Event) => {
 			if (!(e.target instanceof HTMLInputElement)) {
 				return;
 			}
-			setStore(name, e.target.value);
+			const value = e.target.value;
+			setStore((draft) => {
+				draft[name] = value;
+			});
 		};
 	};
 
 	const reset = () => {
 		console.log("Resetting", getStore, defaults);
-		for (const key of cssVars) {
-			setStore(key, defaults[key]);
-		}
+		setStore((draft) => {
+			for (const key of cssVars) {
+				draft[key] = defaults[key];
+			}
+		});
 		console.log("Reset", getStore, defaults);
 	};
 
 	return (
 		<>
-			<button type="button" class="settings-button" title="Change reader settings" onclick={() => dialog?.open()}>
+			<button
+				type="button"
+				class="settings-button"
+				title="Change reader settings"
+				onClick={() => dialog()?.open()}
+			>
 				<LucideSettings />
 			</button>
-			<Dialog ref={$set(dialog)}>
+			<Dialog ref={setDialog}>
 				<InputToggle
 					label="justify"
 					value={getStore["--align"] === "justify"}
-					onToggle={(b) => setStore("--align", b ? "justify" : "left")}
+					onToggle={(b) =>
+						setStore((draft) => {
+							draft["--align"] = b ? "justify" : "left";
+						})
+					}
 				/>
 
 				<label for={$id("spacing")}>Paragraph spacing: {getStore["--para-spacing"]}</label>
@@ -104,7 +121,7 @@ const ReaderSettings: ComponentType<never> = () => {
 					max="5"
 					step="0.05"
 					value={getStore["--para-spacing"]}
-					oninput={setVar("--para-spacing")}
+					onInput={setVar("--para-spacing")}
 				/>
 
 				<label for={$id("indent")}>Paragraph indentation: {getStore["--para-indent"]}</label>
@@ -115,7 +132,7 @@ const ReaderSettings: ComponentType<never> = () => {
 					max="3"
 					step="0.05"
 					value={getStore["--para-indent"]}
-					oninput={setVar("--para-indent")}
+					onInput={setVar("--para-indent")}
 				/>
 
 				<label for={$id("line-height")}>Line height: {getStore["--line-height"]}</label>
@@ -126,7 +143,7 @@ const ReaderSettings: ComponentType<never> = () => {
 					max="5"
 					step="0.01"
 					value={getStore["--line-height"]}
-					oninput={setVar("--line-height")}
+					onInput={setVar("--line-height")}
 				/>
 
 				<label for={$id("font-size")}>Font size: {getStore["--font-size"]}</label>
@@ -137,7 +154,7 @@ const ReaderSettings: ComponentType<never> = () => {
 					max="5"
 					step="0.05"
 					value={getStore["--font-size"]}
-					oninput={setVar("--font-size")}
+					onInput={setVar("--font-size")}
 				/>
 
 				<label for={$id("letter-spacing")}>Letter spacing: {getStore["--letter-spacing"]}</label>
@@ -148,7 +165,7 @@ const ReaderSettings: ComponentType<never> = () => {
 					max="1"
 					step="0.005"
 					value={getStore["--letter-spacing"]}
-					oninput={setVar("--letter-spacing")}
+					onInput={setVar("--letter-spacing")}
 				/>
 
 				<label for={$id("bg-color")}>Background color</label>
@@ -156,7 +173,7 @@ const ReaderSettings: ComponentType<never> = () => {
 					id={$id("bg-color")}
 					type="color"
 					value={CSS.toHex(getStore["--bg-color"])}
-					oninput={setVar("--bg-color")}
+					onInput={setVar("--bg-color")}
 				/>
 
 				<label for={$id("fg-color")}>Text color</label>
@@ -164,12 +181,12 @@ const ReaderSettings: ComponentType<never> = () => {
 					id={$id("fg-color")}
 					type="color"
 					value={CSS.toHex(getStore["--fg-color"])}
-					oninput={setVar("--fg-color")}
+					onInput={setVar("--fg-color")}
 				/>
 
 				<br />
 
-				<button class="btn" type="button" onclick={reset}>
+				<button class="btn" type="button" onClick={reset}>
 					Reset
 				</button>
 			</Dialog>

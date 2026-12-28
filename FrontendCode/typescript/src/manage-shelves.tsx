@@ -1,13 +1,14 @@
 import { Shelf } from "@g/ctconfig";
 import { DeleteApiShelves, GetApiShelves, PostApiShelves, PutApiShelves } from "@g/paths-public";
-import { responseErrorMessage } from "@h/error-helpers";
+import type { ShelfDto } from "@g/types-public";
+import { flattenStrings, require200, responseErrorMessage } from "@h/error-helpers";
 import { component } from "@h/web-components";
-import type { ProblemDetails } from "@t/utils";
+import { noShadowDOM } from "@solidjs/element";
 import { omit } from "es-toolkit";
 import LucidePencil from "icon:lucide:pencil";
 import LucideTrash2 from "icon:lucide:trash-2";
-import { noShadowDOM } from "solid-element";
-import { createResource, For } from "solid-js";
+import { createSignal, createStore, For, refresh, Show } from "solid-js";
+import * as v from "valibot";
 import { InputCounter } from "./comp/common/_input-counter";
 import { InputToggle } from "./comp/common/_input-toggle";
 import { Icon } from "./comp/common/Icon";
@@ -41,64 +42,64 @@ const EmptyShelf = {
 const ManageShelves = (props: Props) => {
 	noShadowDOM();
 
-	const headers = { RequestVerificationToken: props.csrf };
+	const headers = () => ({ RequestVerificationToken: props.csrf });
 
-	const [shelves, { refetch }] = createResource(async () => {
-		const res = await GetApiShelves(props.userName, 1);
-		if (res.ok) {
-			return res.data;
+	const [shelves] = createStore(async () => {
+		return require200(await GetApiShelves(props.userName, 1));
+	}, []);
+
+	const [formData, setFormData] = createStore<ShelfModel>(EmptyShelf);
+
+	const [errors, setErrors] = createSignal<string[]>([]);
+
+	const handleInput = (prop: keyof ShelfModel, custom?: ShelfModel[keyof ShelfModel]) => (event: Event) => {
+		const el = event.target;
+		if (!(el instanceof HTMLInputElement)) {
+			return;
 		}
-		throw res.data;
-	});
-
-	let formData = $signal<ShelfModel>(EmptyShelf);
-
-	let errors = $signal<string[]>([]);
-
-	const handleInput = (prop: keyof ShelfModel, custom?: unknown) => (event: Event) => {
-		const el = event.target as HTMLInputElement;
-		formData = {
-			...formData,
-			[prop]: custom === undefined ? (el.type === "checkbox" ? el.checked : el.value) : custom,
-		};
+		const value = custom === undefined ? (el.type === "checkbox" ? el.checked : el.value) : custom;
+		setFormData((draft) => {
+			Object.assign(draft, { [prop]: value });
+		});
 	};
 
-	const icons = () => JSON.parse(props.icons) as { Id: number; Name: string }[];
+	const IconSchema = v.object({ Id: v.number(), Name: v.string() });
+
+	const icons = () => {
+		const parsed = v.safeParse(v.array(IconSchema), JSON.parse(props.icons));
+		return parsed.success ? parsed.output : [];
+	};
 
 	const createOrUpdateShelf = async (e: SubmitEvent) => {
 		e.preventDefault();
 
-		const data = formData;
-		if (!data) {
-			return;
-		}
-
+		const data = { ...formData };
 		data.color = data.color.startsWith("#") ? data.color : `#${data.color}`;
 
 		if (data.id) {
-			const res = await PutApiShelves({ ...data, id: data.id }, headers);
+			const res = await PutApiShelves({ ...data, id: data.id }, headers());
 			if (res.ok) {
-				await refetch();
+				await refresh(shelves);
 			} else if (res.status === 400) {
-				errors = Object.values((res as unknown as ProblemDetails).errors).flat();
+				setErrors(flattenStrings(res.data.errors));
 			}
 		} else {
-			const res = await PostApiShelves(omit(data, ["id"]), headers);
+			const res = await PostApiShelves(omit(data, ["id"]), headers());
 			if (res.ok) {
-				await refetch();
+				await refresh(shelves);
 			} else if (res.status === 400) {
-				errors = Object.values((res as unknown as ProblemDetails).errors).flat();
+				setErrors(flattenStrings(res.data.errors));
 			}
 		}
 		clear();
 	};
 
 	const clear = () => {
-		formData = EmptyShelf;
+		setFormData((draft) => Object.assign(draft, EmptyShelf, { id: undefined }));
 	};
 
-	const editShelf = (shelf: ShelfModel) => {
-		formData = shelf;
+	const editShelf = (shelf: ShelfDto) => {
+		setFormData((draft) => Object.assign(draft, shelf, { color: shelf.color ?? "" }));
 	};
 
 	const deleteShelf = async (id: number) => {
@@ -107,7 +108,7 @@ const ManageShelves = (props: Props) => {
 			if (!res.ok) {
 				throw new Error(responseErrorMessage(res));
 			}
-			await refetch();
+			await refresh(shelves);
 		}
 	};
 
@@ -115,11 +116,11 @@ const ManageShelves = (props: Props) => {
 		<>
 			<div class="errors">
 				<ul>
-					<For each={errors}>{(e) => <li>{e}</li>}</For>
+					<For each={errors()}>{(e) => <li>{e}</li>}</For>
 				</ul>
 			</div>
 
-			<form class="form" id="category" onsubmit={createOrUpdateShelf}>
+			<form class="form" id="category" onSubmit={createOrUpdateShelf}>
 				<div class="form-row">
 					<InputCounter
 						label="Name"
@@ -171,7 +172,7 @@ const ManageShelves = (props: Props) => {
 						<legend>Icon</legend>
 
 						<div class="select-group">
-							<input type="radio" name="iconId" id={"icon-none"} onchange={handleInput("iconId", null)} />
+							<input type="radio" name="iconId" id={"icon-none"} onChange={handleInput("iconId", null)} />
 							<label for={"icon-none"}>None</label>
 							<For each={icons()}>
 								{(i) => (
@@ -182,7 +183,7 @@ const ManageShelves = (props: Props) => {
 											id={`icon-${i.Id}`}
 											value={i.Id}
 											checked={formData.iconId === i.Id}
-											onchange={handleInput("iconId", i.Id)}
+											onChange={handleInput("iconId", i.Id)}
 										/>
 										<label for={`icon-${i.Id}`}>
 											<span style={{ display: "block", width: 0, height: 0, overflow: "hidden" }}>
@@ -196,19 +197,15 @@ const ManageShelves = (props: Props) => {
 						</div>
 					</fieldset>
 				</div>
-				{(() => {
-					const data = formData;
-					if (data?.id) {
-						return <input type="hidden" name="id" value={data.id} />;
-					}
-					return null;
-				})()}
+				<Show when={formData.id} keyed>
+					{(id) => <input type="hidden" name="id" value={id} />}
+				</Show>
 
 				<div class="form-row">
 					<button type="submit" class="btn btn-primary wide">
 						{formData.id ? "Update" : "Create"}
 					</button>
-					<button type="reset" class="btn" onclick={clear}>
+					<button type="reset" class="btn" onClick={clear}>
 						Clear
 					</button>
 				</div>
@@ -217,7 +214,7 @@ const ManageShelves = (props: Props) => {
 			<hr />
 
 			<ul class="shelves generic-list">
-				<For each={shelves()}>
+				<For each={shelves}>
 					{(s) => (
 						<li class="bookshelf-card calm" style={{ "--shelf-color": s.color ?? undefined }}>
 							<div class="ico">
@@ -231,11 +228,11 @@ const ManageShelves = (props: Props) => {
 									type="button"
 									class="btn"
 									title="Delete bookshelf"
-									onclick={[deleteShelf, s.id]}
+									onClick={() => deleteShelf(s.id)}
 								>
 									<LucideTrash2 />
 								</button>
-								<button type="button" class="btn" title="Edit bookshelf" onclick={[editShelf, s]}>
+								<button type="button" class="btn" title="Edit bookshelf" onClick={() => editShelf(s)}>
 									<LucidePencil />
 								</button>
 							</div>

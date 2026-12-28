@@ -1,8 +1,7 @@
 import { DeleteApiComments, GetApiCommentsRevisions } from "@g/paths-public";
 import type { CommentDto, GetRevisionResult } from "@g/types-public";
-import { toCurrentTimezone } from "@h/date-helpers";
+import { formatLocalDate } from "@h/date-helpers";
 import { responseErrorMessage } from "@h/error-helpers";
-import { long } from "@h/tinytime-templates";
 import LucideFlag from "icon:lucide:flag";
 import LucideLink from "icon:lucide:link";
 import LucidePencil from "icon:lucide:pencil";
@@ -23,17 +22,15 @@ export type CommentProps = {
 	onHighlightChange: (e: MouseEvent, idx: string) => void;
 };
 
-const date = (dt: Date) => long.render(toCurrentTimezone(dt));
-
 export const Comment = (props: Props) => {
-	const [hidden, setHidden] = createSignal(props.isBlocked);
-	const [body, setBody] = createSignal(props.body);
+	const [hidden, setHidden] = createSignal(() => props.isBlocked);
+	const [body, setBody] = createSignal(() => props.body);
 	const [editing, setEditing] = createSignal(false);
 	const [revisions, setRevisions] = createSignal<GetRevisionResult[]>([]);
 	const [showRevision, setShowRevision] = createSignal(false);
 
 	const report = () => {
-		const modal = document.getElementById("report-comment") as ReportModalElement;
+		const modal = document.querySelector<ReportModalElement>("report-modal#report-comment");
 		if (!modal) {
 			return;
 		}
@@ -93,7 +90,7 @@ export const Comment = (props: Props) => {
 		props.owner && props.author && props.owner.toLowerCase() === props.author.userName.toLowerCase();
 
 	return (
-		<div id={`comment-${props.id}`} classList={{ comment: true, marked: props.marked }}>
+		<div id={`comment-${props.id}`} class={{ comment: true, marked: props.marked }}>
 			<Switch>
 				<Match when={commentState() === "hidden"}>
 					<HiddenCommentBody onToggleVisibility={() => setHidden(!hidden())} />
@@ -148,7 +145,7 @@ export const Comment = (props: Props) => {
 							</a>
 
 							<time datetime={props.dateTime.toISOString()} class="time">
-								{date(props.dateTime)}
+								{formatLocalDate(props.dateTime)}
 							</time>
 
 							<div class="actions">
@@ -157,16 +154,16 @@ export const Comment = (props: Props) => {
 										type={"button"}
 										class="action-btn small red-hl"
 										title="Report"
-										onclick={report}
+										onClick={report}
 									>
 										<LucideFlag />
 									</button>
 								</Show>
 								<Show when={userOwnsComment()}>
-									<button type={"button"} class="action-btn small" title="Delete" onclick={del}>
+									<button type={"button"} class="action-btn small" title="Delete" onClick={del}>
 										<LucideTrash2 />
 									</button>
-									<button type={"button"} class="action-btn small" title="Edit" onclick={edit}>
+									<button type={"button"} class="action-btn small" title="Edit" onClick={edit}>
 										<LucidePencil />
 									</button>
 								</Show>
@@ -189,7 +186,7 @@ export const Comment = (props: Props) => {
 									{(rev) => (
 										<div class="item">
 											<time class="time" datetime={rev.editTime.toISOString()}>
-												{date(rev.editTime)}
+												{formatLocalDate(rev.editTime)}
 											</time>
 											<hr />
 											<Markdown text={rev.body} class={"body"} />

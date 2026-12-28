@@ -1,0 +1,21 @@
+@model List<string>
+
+@if (Model.Count > 0)
+{
+	<label class="more-tags">
+		<input type="checkbox" aria-label="Show more tags">
+		<div class="more-btn open">
+			<icon name="lucide:plus" class="open"></icon>
+			<span>@Model.Count</span>
+		</div>
+		<div class="more-btn close">
+			<icon name="lucide:minus" class="close"></icon>
+		</div>
+	</label>
+	foreach (var et in Model)
+	{
+		<span class="extra tag">
+			<span class="name">@et</span>
+		</span>
+	}
+}

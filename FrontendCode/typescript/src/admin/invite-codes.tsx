@@ -1,10 +1,11 @@
 import { DeleteApiInviteCodes, GetApiInviteCodesPaginated, PostApiInviteCodesNoLimit } from "@g/paths-public";
 import type { InviteCodeDto } from "@g/types-public";
 import { $id } from "@h/dom";
-import { responseErrorMessage } from "@h/error-helpers";
+import { require200, responseErrorMessage } from "@h/error-helpers";
+import { renderIsland } from "@h/web-components";
 import LucideTrash2 from "icon:lucide:trash-2";
-import { createResource, For, Match, Show, Switch } from "solid-js";
-import { render } from "solid-js/web";
+import { createMemo, createSignal, createStore, For, isPending, Show } from "solid-js";
+import { DataBoundary } from "../comp/common/_data-boundary";
 import { InviteCode } from "../comp/common/_invite-code";
 
 const parent = $id("invite-codes-app");
@@ -13,44 +14,34 @@ const headers = { RequestVerificationToken: parent.dataset.csrf ?? "" };
 
 const perPage = 50;
 
-const DeleteButton = ({ code, onDelete }: { code: InviteCodeDto; onDelete: (id: number) => void }) => {
+const DeleteButton = (props: { code: InviteCodeDto; onDelete: (id: number) => void }) => {
 	const deleteCode = async (t: InviteCodeDto) => {
 		if (confirm("Delete permanently?")) {
 			const res = await DeleteApiInviteCodes(t.id, headers);
 			if (!res.ok) {
 				return;
 			}
-			onDelete(t.id);
+			props.onDelete(t.id);
 		}
 	};
 
 	return (
-		<button type="button" class="action" onClick={[deleteCode, code]}>
+		<button type="button" class="action" onClick={() => deleteCode(props.code)}>
 			<LucideTrash2 />
 		</button>
 	);
 };
 
 const InviteCodes = () => {
-	let isAnyMore = $signal(true);
-	let newCode = $signal<number | null>(null);
-	let page = $signal(1);
+	const [newCode, setNewCode] = createSignal<number | null>(null);
+	const [page, setPage] = createSignal(1);
 
-	const [codes, { mutate }] = createResource(
-		() => page,
-		async (p) => {
-			const res = await GetApiInviteCodesPaginated(p, perPage);
-
-			if (res.ok) {
-				if (res.data.length < perPage) {
-					isAnyMore = false;
-				}
-				return res.data;
-			}
-
-			throw new Error(responseErrorMessage(res));
-		},
-	);
+	// The store holds the current page; `page` is tracked, so incrementing refetches.
+	// `noMore` replaces the old fetcher side effect that flipped `isAnyMore` on a short page.
+	const [codes, setCodes] = createStore<InviteCodeDto[]>(async () => {
+		return require200(await GetApiInviteCodesPaginated(page(), perPage));
+	}, []);
+	const noMore = createMemo(() => codes.length < perPage);
 
 	const createCode = async () => {
 		const res = await PostApiInviteCodesNoLimit(headers);
@@ -59,62 +50,56 @@ const InviteCodes = () => {
 			throw new Error(responseErrorMessage(res));
 		}
 
-		newCode = res.data.id;
+		setNewCode(res.data.id);
 
 		setTimeout(() => {
-			newCode = null;
+			setNewCode(null);
 		}, 5000);
 
-		mutate((old) => (old ? [res.data, ...old] : [res.data]));
+		setCodes((draft) => [res.data, ...draft]);
 	};
 
 	const loadMore = () => {
-		page++;
+		setPage((p) => p + 1);
 	};
 
 	const deleteHandler = (id: number) => {
-		mutate((prev) => prev?.filter((i: InviteCodeDto) => i.id !== id));
+		setCodes((draft) => draft.filter((i: InviteCodeDto) => i.id !== id));
 	};
 
 	return (
 		<>
-			<button type="button" class="btn btn-primary btn-block" onclick={createCode}>
+			<button type="button" class="btn btn-primary btn-block" onClick={createCode}>
 				Issue code
 			</button>
 
-			<Switch>
-				<Match when={codes.loading}>
-					<span class="spinner-grow spinner-grow-sm" aria-hidden="true" />
-					Loading...
-				</Match>
-				<Match when={codes}>
-					<ul class="items-list">
-						<For each={codes()}>
-							{(code) => (
-								<InviteCode
-									code={code}
-									class={code.id === newCode && "hl"}
-									actions={<DeleteButton code={code} onDelete={deleteHandler} />}
-								/>
-							)}
-						</For>
+			<DataBoundary loading={<span class="spinner-grow spinner-grow-sm" aria-hidden="true" />}>
+				<ul class="items-list">
+					<For each={codes}>
+						{(code) => (
+							<InviteCode
+								code={code}
+								class={code.id === newCode() && "hl"}
+								actions={<DeleteButton code={code} onDelete={deleteHandler} />}
+							/>
+						)}
+					</For>
 
-						<Show when={!isAnyMore}>
-							<li>
-								<span class="ph">That's it!</span>
-							</li>
-						</Show>
-					</ul>
-				</Match>
-			</Switch>
+					<Show when={noMore}>
+						<li>
+							<span class="ph">That's it!</span>
+						</li>
+					</Show>
+				</ul>
+			</DataBoundary>
 
-			<Show when={isAnyMore}>
-				<button type="button" class="btn" onclick={loadMore}>
-					{codes.loading ? "Loading..." : "Load More"}
+			<Show when={!noMore}>
+				<button type="button" class="btn" onClick={loadMore}>
+					{isPending(() => codes.length) ? "Loading..." : "Load More"}
 				</button>
 			</Show>
 		</>
 	);
 };
 
-render(() => <InviteCodes />, parent);
+renderIsland("admin/invite-codes", () => <InviteCodes />, parent);

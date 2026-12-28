@@ -1,7 +1,6 @@
 import { parseSVG } from "@h/dom";
 import { component } from "@h/web-components";
-import type { ComponentType } from "solid-element";
-import { onMount } from "solid-js";
+import { type Component, createSignal, onSettled } from "solid-js";
 import { type QrCodeGenerateSvgOptions, renderSVG } from "uqr";
 
 type WidthOrHeight =
@@ -11,26 +10,26 @@ type WidthOrHeight =
 
 export type QrCodeProps = WidthOrHeight & { data: string } & QrCodeGenerateSvgOptions;
 
-const QrCode: ComponentType<QrCodeProps> = (props) => {
-	let svg = $signal<string>("");
+const QrCode: Component<QrCodeProps> = (props) => {
+	const [svg, setSvg] = createSignal("");
 
-	const width = props.width ?? props.height ?? 0;
-	const height = props.height ?? props.width ?? 0;
+	const width = () => props.width ?? props.height ?? 0;
+	const height = () => props.height ?? props.width ?? 0;
 
-	onMount(() => {
+	onSettled(() => {
 		let newSvg = renderSVG(props.data, props);
 
 		if (props.width || props.height) {
 			const svgDom = parseSVG(newSvg);
-			svgDom.setAttribute("width", width.toString());
-			svgDom.setAttribute("height", height.toString());
+			svgDom.setAttribute("width", width().toString());
+			svgDom.setAttribute("height", height().toString());
 			newSvg = svgDom.outerHTML;
 		}
 
-		svg = newSvg;
+		setSvg(newSvg);
 	});
 
-	return <div style={{ width: `${width}px`, height: `${height}px`, padding: "5px" }} innerHTML={svg} />;
+	return <div style={{ width: `${width()}px`, height: `${height()}px`, padding: "5px" }} innerHTML={svg()} />;
 };
 
 component(
