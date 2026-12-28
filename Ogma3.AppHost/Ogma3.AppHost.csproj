@@ -22,6 +22,8 @@
         <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
         <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
         <PackageReference Include="SSH.NET" />
+		<!-- Explicit reference, since Aspire uses a vulnerable version -->
+        <PackageReference Include="YamlDotNet" />
     </ItemGroup>
 
 </Project>

@@ -294,6 +294,111 @@ public sealed class StringExtensionsTests
 		await Assert.That(result.ToString()).IsEqualTo("abc");
 	}
 
+	// Test RemoveNewLines
+	[Test]
+	public async Task RemoveNewLines_NoNewlines()
+	{
+		const string input = "hello world";
+		var result = input.RemoveNewLines();
+
+		await Assert.That(result).IsEqualTo("hello world");
+	}
+
+	[Test]
+	public async Task RemoveNewLines_LfReplacedWithSpace()
+	{
+		const string input = "hello\nworld";
+		var result = input.RemoveNewLines();
+
+		await Assert.That(result).IsEqualTo("hello world");
+	}
+
+	[Test]
+	public async Task RemoveNewLines_MultipleLf()
+	{
+		const string input = "line1\nline2\nline3";
+		var result = input.RemoveNewLines();
+
+		await Assert.That(result).IsEqualTo("line1 line2 line3");
+	}
+
+	[Test]
+	public async Task RemoveNewLines_TrailingLf()
+	{
+		const string input = "hello\n";
+		var result = input.RemoveNewLines();
+
+		await Assert.That(result).IsEqualTo("hello ");
+	}
+
+	[Test]
+	public async Task RemoveNewLines_Empty()
+	{
+		const string input = "";
+		var result = input.RemoveNewLines();
+
+		await Assert.That(result).IsEqualTo("");
+	}
+
+	[Test]
+	public async Task RemoveNewLines_CrReplacedWithSpace()
+	{
+		const string input = "hello\rworld";
+		var result = input.RemoveNewLines();
+
+		await Assert.That(result).IsEqualTo("hello world");
+	}
+
+	[Test]
+	public async Task RemoveNewLines_CrlfReplacedWithSpaces()
+	{
+		const string input = "a\r\nb";
+		var result = input.RemoveNewLines();
+
+		await Assert.That(result).IsEqualTo("a  b");
+	}
+
+	[Test]
+	public async Task RemoveNewLines_MixedLineEndings()
+	{
+		const string input = "line1\r\nline2\nline3\rline4";
+		var result = input.RemoveNewLines();
+
+		await Assert.That(result).IsEqualTo("line1  line2 line3 line4");
+	}
+
+	// Test RemoveNewLines for ReadOnlySpan
+	[Test]
+	public async Task RemoveNewLines_Span_ReplacesLfWithSpace()
+	{
+		var input = "a\nb".AsSpan();
+		Span<char> buffer = ['1', '2', '3'];
+		input.RemoveNewLines(buffer);
+
+		await Assert.That(new string(buffer)).IsEqualTo("a b");
+	}
+
+	[Test]
+	public async Task RemoveNewLines_Span_CopiesWithoutNewlines()
+	{
+		var input = "line1\nline2".AsSpan();
+		Span<char> buffer = new char[input.Length];
+		input.RemoveNewLines(buffer);
+
+		await Assert.That(new string(buffer)).IsEqualTo("line1 line2");
+	}
+
+	[Test]
+	public async Task RemoveNewLines_Span_ReplacesCarriageReturnsWithSpaces()
+	{
+		var input = "a\r\nb".AsSpan();
+		Span<char> buffer = ['1', '2', '3', '4'];
+		input.RemoveNewLines(buffer);
+
+		// Both '\r' and '\n' become spaces at their original positions
+		await Assert.That(new string(buffer)).IsEqualTo("a  b");
+	}
+
 	// Test FindHashtags
 	[Test]
 	public async Task FindHashtags_None()

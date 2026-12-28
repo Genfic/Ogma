@@ -248,17 +248,9 @@ public static partial class String
 			for(var i = 0; i < span.Length; i++)
 			{
 				var ch = span[i];
-				switch (ch)
-				{
-					case '\n':
-						buffer[i] = ' ';
-						continue;
-					case '\r':
-						continue;
-					default:
-						buffer[i] = ch;
-						continue;
-				}
+				buffer[i] = ch is '\n' or '\r'
+					? ' '
+					: ch;
 			}
 		}
 	}
