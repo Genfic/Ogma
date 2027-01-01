@@ -4,6 +4,8 @@ silent: true
 
 vars:
   APPHOST: ./Ogma3.AppHost/Ogma3.AppHost.csproj
+  TEMP:
+    sh: echo "$TEMP"
 
 tasks:
   watch: dotnet watch --project {{.APPHOST}} -- --allow-dirty=true
@@ -98,7 +100,7 @@ tasks:
     cmds:
       - task: build-front
       - task: subset-fonts
-      - aspire deploy -e Production
+      - aspire deploy -e Production -o "{{joinPath .TEMP "ogma3" "aspire-output"}}"
 
   bump:patch: dotnet run --file ./.scripts/Bump.cs -- patch
   bump:minor: dotnet run --file ./.scripts/Bump.cs -- minor

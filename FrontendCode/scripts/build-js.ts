@@ -143,7 +143,7 @@ const compileAll = async () => {
 		logger.log(ct`{green Total size: {bold.underline ${best(size)}}}`);
 
 		const [first, prev] = await sizeHistory.sizeAt(0, -1);
-		if (prev) {
+		if (prev > 0) {
 			const text = (x: number) => (x > 0 ? c.red : c.green)((x < 0 ? "" : "+") + best(x));
 			logger.log(`Size difference: ${text(size - prev)} (total: ${text(size - first)})`);
 		}

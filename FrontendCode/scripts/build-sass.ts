@@ -14,6 +14,7 @@ import { Logger } from "./helpers/logger";
 import { hasExtension } from "./helpers/path";
 import { solutionRoot, wwwroot } from "./helpers/project-paths";
 import { Parallel } from "./helpers/promises";
+import { SizeHistory } from "./helpers/size-history";
 import { Stopwatch } from "./helpers/stopwatch";
 import { watch } from "./helpers/watcher";
 
@@ -140,6 +141,10 @@ const compileSass = async (file: string) => {
 	logger.log(ct`{dim File {reset.bold ${base}} compiled in}`, timer);
 };
 
+const sizeHistory = new SizeHistory("CSS");
+
+const best = (size: number) => convert(size, "bytes").to("best").toString(3);
+
 const compileAll = async () => {
 	const timer = new Stopwatch();
 	const logger = new Logger();
@@ -157,15 +162,21 @@ const compileAll = async () => {
 	const color = fulfilled === files.length ? c.green : c.red;
 	logger.log(ct`{bold compiled ${color(ct`{underline ${fulfilled}} of {underline ${files.length}}`)} files}`);
 	logger.log(ct`{bold Total compilation took}`, timer);
+
+	if (values.size) {
+		const size = await dirsize(`${_dest}/**/[!_]*.css`, (f) => !f.endsWith(".raw.css"));
+		logger.log(ct`{green Total size: {bold.underline ${best(size)}}}`);
+
+		const [first, prev] = await sizeHistory.sizeAt(0, -1);
+		if (prev > 0) {
+			const text = (x: number) => (x > 0 ? c.red : c.green)((x < 0 ? "" : "+") + best(x));
+			logger.log(`Size difference: ${text(size - prev)} (total: ${text(size - first)})`);
+		}
+		await sizeHistory.push(size);
+	}
 };
 
 await compileAll();
-
-if (values.size) {
-	const size = await dirsize(`${_dest}/**/[!_]*.css`);
-	const best = convert(size, "bytes").to("best").toString(3);
-	console.log(ct`{green Total size: {bold.underline ${best}}}`);
-}
 
 if (values.watch) {
 	await watch(_base, ["update"], {

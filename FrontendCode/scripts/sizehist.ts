@@ -1,46 +1,86 @@
+import { join } from "node:path";
 import convert from "convert";
 
-const text = await Bun.file("../.sizehist").text();
-const lines = text.split("\n");
-const entries = lines
-	.map((l) => l.split(":"))
-	.filter((e) => e.length === 3)
-	.map((e) => ({
-		name: e[0],
-		time: Temporal.Instant.fromEpochMilliseconds(Number.parseInt(e[1])),
-		size: Number.parseInt(e[2]),
-	}));
+const historyFile = join(import.meta.dir, "..", ".sizehist");
 
-const maxSize = entries.reduce((max, entry) => Math.max(max, entry.size), 0);
+type Entry = {
+	name: string;
+	time: Temporal.Instant;
+	size: number;
+};
 
-let graph = "<div class='graph'>\n";
+const readEntries = async (): Promise<Entry[]> => {
+	const file = Bun.file(historyFile);
 
-for (const entry of entries) {
-	const size = convert(entry.size, "bytes").to("best");
+	if (!(await file.exists())) {
+		return [];
+	}
 
-	graph += `\t<div class="bar" style="height: ${(entry.size / maxSize) * 100}%" title="${size.toString()}"></div>\n`;
-	graph += `<div class="label">${entry.time.toLocaleString()}</div>`;
-}
+	const lines = (await file.text()).split("\n");
+	return lines
+		.map((l) => l.split(":"))
+		.filter((e) => e.length === 3)
+		.map((e) => ({
+			name: e[0],
+			time: Temporal.Instant.fromEpochMilliseconds(Number.parseInt(e[1])),
+			size: Number.parseInt(e[2]),
+		}));
+};
 
-graph += "</div>\n";
-graph += `
+const renderGraph = (entries: Entry[], label?: string) => {
+	const data = label ? entries.filter((e) => e.name === label) : entries;
+	const maxSize = data.reduce((max, entry) => Math.max(max, entry.size), 0);
+
+	const links = [...new Set(entries.map((e) => e.name))]
+		.sort()
+		.map((l) => `<a href="/?label=${l}">${l}</a>`)
+		.join("\n");
+
+	let graph = `<nav><a href="/">All</a>${links}</nav>\n`;
+	graph += `<h1>${label ?? "All"} — ${data.length} entries</h1>\n`;
+	graph += "<div class='graph'>\n";
+
+	for (const entry of data) {
+		const size = convert(entry.size, "bytes").to("best");
+
+		graph += `\t<div class="bar" style="height: ${(entry.size / maxSize) * 100}%" title="${entry.name} — ${size.toString()}"></div>\n`;
+		graph += `<div class="label">${entry.time.toLocaleString()}</div>`;
+	}
+
+	graph += "</div>\n";
+	graph += `
 <style>
 * {
   	box-sizing: border-box;
   	padding: 0;
   	margin: 0;
 }
+body {
+	display: flex;
+	flex-direction: column;
+	height: 100vh;
+	font-family: monospace;
+}
+nav {
+	display: flex;
+	gap: 1rem;
+	padding: 0.75rem 1rem 0;
+}
+nav a {
+	color: inherit;
+}
+h1 {
+	padding: 0.25rem 1rem 0.5rem;
+	font-size: 1rem;
+}
 .graph {
-	--scale: 0.01;
-
 	display: grid;
 	grid-template-rows: 1fr auto;
 	gap: 1px;
 	align-items: end;
-	height: 100vh;
-	padding: 1rem;
-
-	font-family: monospace;
+	flex: 1;
+	min-height: 0;
+	padding: 0 1rem 1rem;
 }
 .bar {
   	background-color: orangered;
@@ -56,9 +96,17 @@ graph += `
 </style>
 `;
 
+	return graph;
+};
+
 const server = Bun.serve({
 	routes: {
-		"/": () => new Response(graph, { headers: { "Content-Type": "text/html" } }),
+		"/": async (req) => {
+			const raw = new URL(req.url).searchParams.get("label") ?? undefined;
+			const label = raw !== undefined && /^[\w-]+$/.test(raw) ? raw : undefined;
+			const entries = await readEntries();
+			return new Response(renderGraph(entries, label), { headers: { "Content-Type": "text/html" } });
+		},
 	},
 });
 
